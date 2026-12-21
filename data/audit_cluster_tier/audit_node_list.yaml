@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: Node
+metadata:
+  labels:
+    alibabacloud.com/gpu-card-model: V100M32
+    beta.kubernetes.io/os: linux
+    kubernetes.io/hostname: node-a
+    kubernetes.io/os: linux
+  name: node-a
+status:
+  allocatable:
+    alibabacloud.com/gpu-count: '8'
+    alibabacloud.com/gpu-milli: '8000'
+    cpu: 64000m
+    memory: 262144Mi
+    pods: '1001'
+  capacity:
+    alibabacloud.com/gpu-count: '8'
+    alibabacloud.com/gpu-milli: '8000'
+    cpu: 64000m
+    memory: 262144Mi
+    pods: '1001'
+
+---
+apiVersion: v1
+kind: Node
+metadata:
+  labels:
+    alibabacloud.com/gpu-card-model: V100M16
+    beta.kubernetes.io/os: linux
+    kubernetes.io/hostname: node-b
+    kubernetes.io/os: linux
+  name: node-b
+status:
+  allocatable:
+    alibabacloud.com/gpu-count: '8'
+    alibabacloud.com/gpu-milli: '8000'
+    cpu: 32000m
+    memory: 131072Mi
+    pods: '1001'
+  capacity:
+    alibabacloud.com/gpu-count: '8'
+    alibabacloud.com/gpu-milli: '8000'
+    cpu: 32000m
+    memory: 131072Mi
+    pods: '1001'
+
+---
+apiVersion: v1
+kind: Node
+metadata:
+  labels:
+    alibabacloud.com/gpu-card-model: P100
+    beta.kubernetes.io/os: linux
+    kubernetes.io/hostname: node-c
+    kubernetes.io/os: linux
+  name: node-c
+status:
+  allocatable:
+    alibabacloud.com/gpu-count: '4'
+    alibabacloud.com/gpu-milli: '4000'
+    cpu: 64000m
+    memory: 262144Mi
+    pods: '1001'
+  capacity:
+    alibabacloud.com/gpu-count: '4'
+    alibabacloud.com/gpu-milli: '4000'
+    cpu: 64000m
+    memory: 262144Mi
+    pods: '1001'
+
+---
+apiVersion: v1
+kind: Node
+metadata:
+  labels:
+    alibabacloud.com/gpu-card-model: P100
+    beta.kubernetes.io/os: linux
+    kubernetes.io/hostname: node-d
+    kubernetes.io/os: linux
+  name: node-d
+status:
+  allocatable:
+    alibabacloud.com/gpu-count: '2'
+    alibabacloud.com/gpu-milli: '2000'
+    cpu: 32000m
+    memory: 131072Mi
+    pods: '1001'
+  capacity:
+    alibabacloud.com/gpu-count: '2'
+    alibabacloud.com/gpu-milli: '2000'
+    cpu: 32000m
+    memory: 131072Mi
+    pods: '1001'
+

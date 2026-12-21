@@ -1,0 +1,15 @@
+seq,pod_name,selected_node,success,reason,remaining_gpu_free_count,remaining_gpu_milli,remaining_millicpu,remaining_memory
+1,paib-gpu/audit-p01,0000-node-a,true,,7,7000,60000,266287972352
+2,paib-gpu/audit-p02,0000-node-a,true,,6,6000,56000,257698037760
+3,paib-gpu/audit-p03,0000-node-a,true,,5,5000,52000,249108103168
+4,paib-gpu/audit-p04,0000-node-a,true,,3,3000,44000,231928233984
+5,paib-gpu/audit-p05,0001-node-b,true,,4,4000,16000,103079215104
+6,paib-gpu/audit-p06,0000-node-a,true,,2,2000,40000,223338299392
+7,paib-gpu/audit-p07,0000-node-a,true,,1,1000,36000,214748364800
+8,paib-gpu/audit-p08,0001-node-b,true,,2,2000,8000,85899345920
+9,paib-gpu/audit-p09,0000-node-a,true,,0,0,32000,206158430208
+10,paib-gpu/audit-p10,0001-node-b,true,,1,1000,4000,77309411328
+11,paib-gpu/audit-p11,0002-node-c,true,,2,2000,56000,257698037760
+12,paib-gpu/audit-p12,,false,"0/4 nodes are available: 1 Insufficient cpu, 1 Node:0000-node-a, 1 Node:0002-node-c, 1 Node:0003-node-d.",,,,
+13,paib-gpu/audit-p13,0001-node-b,true,,0,0,0,68719476736
+14,paib-gpu/audit-p14,,false,"0/4 nodes are available: 1 Insufficient cpu, 1 Node:0000-node-a, 1 Node:0002-node-c, 1 Node:0003-node-d.",,,,

@@ -1,0 +1,8 @@
+C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\scripts\generate_config_and_run.py:17: SyntaxWarning: "\ " is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\ "? A raw string is also an option.
+  && \
+ExpDir: experiments\audit2\E5
+    cc: experiments\audit2\E5\cc_owcluster_dr0.0_tn0.0_ts233_if1.0_md5dca.yaml
+    sc: experiments\audit2\E5\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    Ex: ./bin/simon_audit.exe apply --extended-resources "gpu" -f experiments\audit2\E5\cc_owcluster_dr0.0_tn0.0_ts233_if1.0_md5dca.yaml --default-scheduler-config experiments\audit2\E5\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    >>: experiments\audit2\E5\log-cc_owcluster_dr0.0_tn0.0_ts233_if1.0_md5dca.yaml-sc_TBP1000_deshare_gsbest_md8d88.yaml.log 
+

@@ -48,7 +48,7 @@ func InitDecisionTrace() {
 	}
 	traceW, resW = csv.NewWriter(traceF), csv.NewWriter(resF)
 	traceW.Write([]string{"seq", "pod_name", "node_name", "pod_gpu", "pod_millicpu", "s_gpu", "s_cpu", "base", "m_tier", "ceiling_active", "lookahead_mult", "raw_score", "int_score", "pod_milligpu"})
-	resW.Write([]string{"seq", "pod_name", "selected_node", "success", "reason"})
+	resW.Write([]string{"seq", "pod_name", "selected_node", "success", "reason", "remaining_gpu_free_count", "remaining_gpu_milli", "remaining_millicpu", "remaining_memory"})
 	atomic.StoreInt32(&traceEnabled, 1)
 }
 
@@ -83,12 +83,25 @@ func TraceScore(pod, node string, podGpu, podMilliCpu int, sGpu, sCpu, base, mTi
 
 // TraceResult records the outcome of one scheduling decision.
 func TraceResult(pod, node string, success bool, reason string) {
+	TraceResultRem(pod, node, success, reason, nil)
+}
+
+// TraceEnabled reports whether tracing is on (lets callers skip building remaining-capacity values).
+func TraceEnabled() bool { return atomic.LoadInt32(&traceEnabled) == 1 }
+
+// TraceResultRem is TraceResult plus the selected node's remaining capacity AFTER the placement:
+// rem = {fully-free GPU count, free GPU milli (sum), free milli-CPU, free memory bytes}; nil leaves the columns empty.
+func TraceResultRem(pod, node string, success bool, reason string, rem []int64) {
 	if atomic.LoadInt32(&traceEnabled) == 0 {
 		return
 	}
 	traceMu.Lock()
 	defer traceMu.Unlock()
-	resW.Write([]string{strconv.Itoa(seqOf(pod)), pod, node, strconv.FormatBool(success), reason})
+	row := []string{strconv.Itoa(seqOf(pod)), pod, node, strconv.FormatBool(success), reason, "", "", "", ""}
+	for i := 0; i < 4 && i < len(rem); i++ {
+		row[5+i] = strconv.FormatInt(rem[i], 10)
+	}
+	resW.Write(row)
 }
 
 // CloseDecisionTrace flushes and closes both files.

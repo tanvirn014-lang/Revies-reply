@@ -13,3 +13,6 @@ Simulator: `kubernetes-scheduler-simulator`, branch `revision/fgcs-auditable-eva
 Not included (size / safety): raw decision traces, simulator snapshots, binaries, logs, the extracted zip and any `.env`.
 The ceiling-off ablation (`experiments/audit/run_ceiling_off.sh`, results in `AUDIT_FINDINGS.md` addendum) is included.
 All numbers from the new harnesses are `[NEW]` audit evidence, not reproductions of the manuscript tables.
+
+Also included: `experiments/audit2/` (4-node/14-pod controlled experiment E1-E5, start with `EXPLANATION.md`) and its inputs `data/audit_cluster/`, `data/audit_cluster_tier/`.
+Raw per-candidate trace CSVs are omitted; `.result` files, tables and scripts are included.

@@ -20,7 +20,7 @@ index 351df35..af24e18 100644
  	cluster.Pods, err = GetValidPodExcludeDaemonSet(cluster)
  	if err != nil {
 diff --git a/pkg/simulator/plugin/revision_tbp_config.go b/pkg/simulator/plugin/revision_tbp_config.go
-index 85f80db..049d853 100644
+index 85f80db..2381c51 100644
 --- a/pkg/simulator/plugin/revision_tbp_config.go
 +++ b/pkg/simulator/plugin/revision_tbp_config.go
 @@ -4,6 +4,7 @@ import (
@@ -45,13 +45,14 @@ index 85f80db..049d853 100644
  		return 0
  	} // unsupported, never call exclusive allocation on sharing experiments
  	gpu, cpu := 0.0, 0.0
-@@ -55,26 +62,37 @@ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource,
+@@ -55,26 +62,42 @@ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource,
  			base *= 1.5
  		}
  	}
+-	if c.Tier {
 +	base0 := base // base before tier/ceiling/look-ahead
 +	mTier, ceil, look := 1.0, 0, 1.0
- 	if c.Tier {
++	if c.Tier && !tbpDisableTier {
  		pt, pk := simontype.GpuTypeToTier(preference)
  		nt, nk := simontype.GpuTypeToTier(n.GpuType)
 -		base *= simontype.TierMultiplier(pt, nt, pk, nk)
@@ -63,7 +64,8 @@ index 85f80db..049d853 100644
  		base *= c.Penalty
 +		ceil = 1
  	}
- 	if c.Lookahead && p.GpuNumber >= c.Activation {
+-	if c.Lookahead && p.GpuNumber >= c.Activation {
++	if c.Lookahead && !tbpDisableLookahead && p.GpuNumber >= c.Activation {
  		r := numFreeGpus(n) - p.GpuNumber
  		if r < 0 {
 +			TraceScore(podName, nodeName, p.GpuNumber, int(p.MilliCpu), gpu, cpu, base0, mTier, ceil, 0, 0, 0, int64(p.MilliGpu))
@@ -88,7 +90,12 @@ index 85f80db..049d853 100644
  }
 +
 +// ceilingOffAudit disables the 0.85 ceiling penalty when SIMON_CEILING_OFF=1 (audit ablation only; default behaviour unchanged).
-+var ceilingOffAudit = os.Getenv("SIMON_CEILING_OFF") == "1"
++var ceilingOffAudit = os.Getenv("SIMON_CEILING_OFF") == "1" || os.Getenv("TBP_DISABLE_CEILING") == "1"
++
++// Audit toggles (env, read once at start-up; unset = unchanged behaviour): TBP_DISABLE_TIER=1 -> m_tier forced to 1.0,
++// TBP_DISABLE_LOOKAHEAD=1 -> no look-ahead multiplier. (TBP_DISABLE_CEILING=1 handled by ceilingOffAudit above.)
++var tbpDisableTier = os.Getenv("TBP_DISABLE_TIER") == "1"
++var tbpDisableLookahead = os.Getenv("TBP_DISABLE_LOOKAHEAD") == "1"
 diff --git a/pkg/simulator/plugin/tier_bin_packing_score.go b/pkg/simulator/plugin/tier_bin_packing_score.go
 index db4050a..6bbe045 100644
 --- a/pkg/simulator/plugin/tier_bin_packing_score.go
@@ -103,7 +110,7 @@ index db4050a..6bbe045 100644
  }
  
 diff --git a/pkg/simulator/simulator.go b/pkg/simulator/simulator.go
-index 877f859..aeb4c3f 100755
+index 877f859..c49fd14 100755
 --- a/pkg/simulator/simulator.go
 +++ b/pkg/simulator/simulator.go
 @@ -1,6 +1,7 @@
@@ -162,7 +169,7 @@ index 877f859..aeb4c3f 100755
 +				if got, _ := sim.client.CoreV1().Pods(pod.Namespace).Get(sim.ctx, pod.Name, metav1.GetOptions{}); got != nil {
 +					node = got.Spec.NodeName
 +				}
-+				simonplugin.TraceResult(podKey, node, true, "")
++				simonplugin.TraceResultRem(podKey, node, true, "", sim.remainingOnNode(node))
  			}
  		} else {
  			log.Infof("[%d] attempt to delete pod(%s)\n", i, utils.GeneratePodKey(pod))
@@ -196,6 +203,46 @@ index 877f859..aeb4c3f 100755
  	for i := 0; i < len(randomIndex); i++ {
  		idx := randomIndex[i]
  		resourceList.Nodes[i].Name = fmt.Sprintf("%04d-", idx) + resourceList.Nodes[i].Name
+@@ -1140,3 +1171,39 @@ func (sim *Simulator) tuneUpPods(pods []*corev1.Pod, cfg v1alpha1.WorkloadTuning
+ 	}
+ 	return pods
+ }
++
++// remainingOnNode (audit trace only): {fully-free GPU count, free GPU milli, free milli-CPU, free memory bytes} of a node after placement.
++func (sim *Simulator) remainingOnNode(nodeName string) []int64 {
++	if !simonplugin.TraceEnabled() || nodeName == "" {
++		return nil
++	}
++	node, err := sim.client.CoreV1().Nodes().Get(sim.ctx, nodeName, metav1.GetOptions{})
++	if err != nil || node == nil {
++		return nil
++	}
++	pods, err := sim.client.CoreV1().Pods("").List(sim.ctx, metav1.ListOptions{})
++	if err != nil {
++		return nil
++	}
++	var cpuReq, memReq int64
++	for i := range pods.Items {
++		if pods.Items[i].Spec.NodeName != nodeName {
++			continue
++		}
++		for _, c := range pods.Items[i].Spec.Containers {
++			cpuReq += c.Resources.Requests.Cpu().MilliValue()
++			memReq += c.Resources.Requests.Memory().Value()
++		}
++	}
++	res := utils.GetNodeResourceViaPodList(nil, node)
++	var freeCnt, freeMilli int64
++	if res != nil {
++		for _, m := range res.MilliGpuLeftList {
++			freeMilli += m
++			if m == 1000 {
++				freeCnt++
++			}
++		}
++	}
++	return []int64{freeCnt, freeMilli, node.Status.Allocatable.Cpu().MilliValue() - cpuReq, node.Status.Allocatable.Memory().Value() - memReq}
++}
 diff --git a/pkg/type/const.go b/pkg/type/const.go
 index 7cf4355..6ed0c09 100644
 --- a/pkg/type/const.go

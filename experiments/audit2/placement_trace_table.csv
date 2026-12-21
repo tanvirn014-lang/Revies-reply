@@ -1,0 +1,15 @@
+step,task,gpus,E1_node,E2_node,E3_node,E4_node,E5_node,diverges,E1_remaining_free_gpu,E2_remaining_free_gpu,E3_remaining_free_gpu,E4_remaining_free_gpu,E5_remaining_free_gpu
+1,audit-p01,1,node-a,node-d,node-d,node-d,node-d,True,7.0,1.0,1.0,1.0,1.0
+2,audit-p02,1,node-a,node-d,node-d,node-d,node-d,True,6.0,0.0,0.0,0.0,0.0
+3,audit-p03,1,node-a,node-c,node-c,node-c,node-c,True,5.0,3.0,3.0,3.0,3.0
+4,audit-p04,2,node-a,node-c,node-c,node-c,node-c,True,3.0,1.0,1.0,1.0,1.0
+5,audit-p05,4,node-b,node-b,node-b,node-b,node-b,False,4.0,4.0,4.0,4.0,4.0
+6,audit-p06,1,node-a,node-c,node-b,node-c,node-b,True,2.0,0.0,3.0,0.0,3.0
+7,audit-p07,1,node-a,node-b,node-b,node-b,node-b,True,1.0,3.0,2.0,3.0,2.0
+8,audit-p08,2,node-b,node-b,node-b,node-b,node-b,False,2.0,1.0,0.0,1.0,0.0
+9,audit-p09,1,node-a,node-b,node-c,node-b,node-c,True,0.0,0.0,0.0,0.0,0.0
+10,audit-p10,1,node-b,node-a,node-a,node-a,node-a,True,1.0,7.0,7.0,7.0,7.0
+11,audit-p11,2,node-c,node-a,node-a,node-a,node-a,True,2.0,5.0,5.0,5.0,5.0
+12,audit-p12,8,REJECTED,REJECTED,REJECTED,REJECTED,REJECTED,False,,,,,
+13,audit-p13,1,node-b,node-a,node-a,node-a,node-a,True,0.0,4.0,4.0,4.0,4.0
+14,audit-p14,4,REJECTED,node-a,node-a,node-a,node-a,True,,0.0,0.0,0.0,0.0

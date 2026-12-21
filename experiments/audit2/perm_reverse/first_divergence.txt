@@ -1,0 +1,7 @@
+E1 vs E2: identical placements
+E2 vs E3: first divergence at step 6 (audit-p06): node-c vs node-b; E2 (ceiling,look-ahead,tier rows active)=(0, 0, 0), E3=(1, 0, 0); 2 of 14 steps differ in total
+E2 vs E4: identical placements
+E2 vs E5: first divergence at step 6 (audit-p06): node-c vs node-b; E2 (ceiling,look-ahead,tier rows active)=(0, 0, 0), E5=(1, 0, 0); 2 of 14 steps differ in total
+E3 vs E5: identical placements
+E4 vs E5: first divergence at step 6 (audit-p06): node-c vs node-b; E4 (ceiling,look-ahead,tier rows active)=(0, 0, 0), E5=(1, 0, 0); 2 of 14 steps differ in total
+E3 vs E4: first divergence at step 6 (audit-p06): node-b vs node-c; E3 (ceiling,look-ahead,tier rows active)=(1, 0, 0), E4=(0, 0, 0); 2 of 14 steps differ in total
