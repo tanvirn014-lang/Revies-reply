@@ -16,3 +16,4 @@ All numbers from the new harnesses are `[NEW]` audit evidence, not reproductions
 
 Also included: `experiments/audit2/` (4-node/14-pod controlled experiment E1-E5, start with `EXPLANATION.md`) and its inputs `data/audit_cluster/`, `data/audit_cluster_tier/`.
 Raw per-candidate trace CSVs are omitted; `.result` files, tables and scripts are included.
+- Sensitivity: `experiments/audit/SENSITIVITY_FINDINGS.md`, `ceiling_sensitivity_results.csv` and four plots (traces dropped, per-run result files and stats kept).

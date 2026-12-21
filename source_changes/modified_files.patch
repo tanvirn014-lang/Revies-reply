@@ -20,18 +20,21 @@ index 351df35..af24e18 100644
  	cluster.Pods, err = GetValidPodExcludeDaemonSet(cluster)
  	if err != nil {
 diff --git a/pkg/simulator/plugin/revision_tbp_config.go b/pkg/simulator/plugin/revision_tbp_config.go
-index 85f80db..2381c51 100644
+index 85f80db..58c639c 100644
 --- a/pkg/simulator/plugin/revision_tbp_config.go
 +++ b/pkg/simulator/plugin/revision_tbp_config.go
-@@ -4,6 +4,7 @@ import (
+@@ -2,8 +2,10 @@ package plugin
+ 
+ import (
  	"fmt"
++	"strconv"
  	simontype "github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/type"
  	"math"
 +	"os"
  )
  
  // RevisionTBPConfig controls independent mechanisms. Memory comes from NodeInfo,
-@@ -38,7 +39,13 @@ func (c RevisionTBPConfig) Validate() error {
+@@ -38,7 +40,13 @@ func (c RevisionTBPConfig) Validate() error {
  	return nil
  }
  func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource, c RevisionTBPConfig, mem float64, preference string) int64 {
@@ -45,7 +48,7 @@ index 85f80db..2381c51 100644
  		return 0
  	} // unsupported, never call exclusive allocation on sharing experiments
  	gpu, cpu := 0.0, 0.0
-@@ -55,26 +62,42 @@ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource,
+@@ -55,26 +63,57 @@ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource,
  			base *= 1.5
  		}
  	}
@@ -80,14 +83,13 @@ index 85f80db..2381c51 100644
  		} else {
 -			base *= .90
 +			look = .90
- 		}
++		}
 +		base *= look
- 	}
--	return int64(math.Max(0, math.Min(100, math.Round(base*100))))
++	}
 +	out := int64(math.Max(0, math.Min(100, math.Round(base*100))))
 +	TraceScore(podName, nodeName, p.GpuNumber, int(p.MilliCpu), gpu, cpu, base0, mTier, ceil, look, base, out, int64(p.MilliGpu))
 +	return out
- }
++}
 +
 +// ceilingOffAudit disables the 0.85 ceiling penalty when SIMON_CEILING_OFF=1 (audit ablation only; default behaviour unchanged).
 +var ceilingOffAudit = os.Getenv("SIMON_CEILING_OFF") == "1" || os.Getenv("TBP_DISABLE_CEILING") == "1"
@@ -96,11 +98,35 @@ index 85f80db..2381c51 100644
 +// TBP_DISABLE_LOOKAHEAD=1 -> no look-ahead multiplier. (TBP_DISABLE_CEILING=1 handled by ceilingOffAudit above.)
 +var tbpDisableTier = os.Getenv("TBP_DISABLE_TIER") == "1"
 +var tbpDisableLookahead = os.Getenv("TBP_DISABLE_LOOKAHEAD") == "1"
++
++// applyAuditEnvOverrides (sensitivity experiment only; no effect when the variables are unset):
++// TBP_CEILING_VALUE overrides the utilisation ceiling, TBP_PENALTY the penalty multiplier applied above it.
++func applyAuditEnvOverrides(c *RevisionTBPConfig) {
++	if v := os.Getenv("TBP_CEILING_VALUE"); v != "" {
++		if f, err := strconv.ParseFloat(v, 64); err == nil {
++			c.CeilingValue = f
++		}
++	}
++	if v := os.Getenv("TBP_PENALTY"); v != "" {
++		if f, err := strconv.ParseFloat(v, 64); err == nil {
++			c.Penalty = f
+ 		}
+ 	}
+-	return int64(math.Max(0, math.Min(100, math.Round(base*100))))
+ }
 diff --git a/pkg/simulator/plugin/tier_bin_packing_score.go b/pkg/simulator/plugin/tier_bin_packing_score.go
-index db4050a..6bbe045 100644
+index db4050a..04cdd74 100644
 --- a/pkg/simulator/plugin/tier_bin_packing_score.go
 +++ b/pkg/simulator/plugin/tier_bin_packing_score.go
-@@ -224,7 +224,7 @@ func (plugin *TierBinPackingScorePlugin) Score(ctx context.Context, state *frame
+@@ -194,6 +194,7 @@ func NewTierBinPackingScorePlugin(configuration runtime.Object, handle framework
+ 			return nil, err
+ 		}
+ 	}
++	applyAuditEnvOverrides(&cfg)
+ 	if err := cfg.Validate(); err != nil {
+ 		return nil, err
+ 	}
+@@ -224,7 +225,7 @@ func (plugin *TierBinPackingScorePlugin) Score(ctx context.Context, state *frame
  		mem = float64(ni.Requested.Memory+req.Memory().Value()) / float64(ni.Allocatable.Memory)
  	}
  	preference := p.Annotations["fgcs.example/soft-gpu-preference"]

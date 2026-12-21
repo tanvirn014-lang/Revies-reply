@@ -1,0 +1,12 @@
+{
+ "decisions_scored": 7864,
+ "candidate_rows": 5416149,
+ "ceiling_active_row_rate": 0.2710748910342016,
+ "ceiling_decisions_with_any_active": 0.6365717192268565,
+ "ceiling_changed_selected_node_n": 3849,
+ "ceiling_changed_selected_node_pct": 48.944557477110884,
+ "ceiling_changed_given_active_pct": 76.887734718338,
+ "selected_node_ceiling_active_pct": 11.482706002034588,
+ "recompute_mismatch_rows": 137,
+ "lookahead_changed_selected_node_pct": 0.0762970498474059
+}

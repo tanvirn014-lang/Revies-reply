@@ -1,0 +1,13 @@
+C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\scripts\generate_config_and_run.py:17: SyntaxWarning: "\ " is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\ "? A raw string is also an option.
+  && \
+ExpDir: experiments\audit\sens\S1\1011
+    cc: experiments\audit\sens\S1\1011\cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md7fe9.yaml
+    sc: experiments\audit\sens\S1\1011\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    Ex: ./bin/simon_audit.exe apply --extended-resources "gpu" -f experiments\audit\sens\S1\1011\cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md7fe9.yaml --default-scheduler-config experiments\audit\sens\S1\1011\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    >>: experiments\audit\sens\S1\1011\log-cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md7fe9.yaml-sc_TBP1000_deshare_gsbest_md8d88.yaml.log 
+
+Failed pods: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\sens\S1\1011\analysis_fail.out
+Log grep: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\sens\S1\1011\analysis_grep.out
+In:  C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\sens\S1\1011 
+Out: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\sens\S1\1011\analysis.csv
+stats ok experiments/audit/sens/S1/1011
