@@ -11,5 +11,5 @@ Simulator: `kubernetes-scheduler-simulator`, branch `revision/fgcs-auditable-eva
 | `source_changes/` | Uncommitted simulator edits: `modified_files.patch` (apply to the base commit) and `new_files/` |
 
 Not included (size / safety): raw decision traces, simulator snapshots, binaries, logs, the extracted zip and any `.env`.
-The ceiling-off ablation (`experiments/audit/run_ceiling_off.sh`) was still running when this snapshot was taken; its results are not included.
+The ceiling-off ablation (`experiments/audit/run_ceiling_off.sh`, results in `AUDIT_FINDINGS.md` addendum) is included.
 All numbers from the new harnesses are `[NEW]` audit evidence, not reproductions of the manuscript tables.

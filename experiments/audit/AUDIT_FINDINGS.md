@@ -55,3 +55,20 @@ Selected node differs for 99.7% of pods admitted by both arms (75.97-77.0% of al
 
 ## Files
 `run_audit.sh`, `summarize.py`, `snapshot_strand.py`; `TBP/<seed>/decision_trace_proposed.csv(.result)`, `ZeroScore/<seed>/decision_trace_zero_score.csv(.result)`; `decision_audit_summary.csv` (long), `decision_audit_per_seed.csv` (wide), `per_seed_comparison.csv`, `rejected_pod_divergence.csv`, `per_pod_divergence_<seed>.csv`, `snapshot_strand_summary.csv`, `logs/`.
+
+## Addendum: ceiling-off ablation [NEW] (arm C)
+
+Arm C = TierBinPackingScore with the 0.85 ceiling penalty disabled (`SIMON_CEILING_OFF=1`; all else identical to arm A; seeds 42/123/456/789/1011; `run_ceiling_off.sh`, `summarize_ceiling_off.py`, `ceiling_off_summary.csv`, `ceiling_off_per_seed.csv`). Same harness as above, not the manuscript runs. Default behaviour is unchanged when the variable is unset.
+
+| mean of 5 seeds | A proposed | C ceiling off | B ZeroScore |
+|---|---|---|---|
+| Admission (decisions) | 71.04% | 72.87% | 76.69% |
+| Rejected pods | 3132 | 2934 | 2521 |
+| Fragmented GPU-milli (origin) | 905,820 | 733,181 | 335,710 |
+| Free GPU-milli at end | 14.7% | 11.9% | 5.5% |
+| Free GPU on nodes with <8000 mCPU left | ~90% | ~86.7% | ~78% |
+
+- Removing the ceiling raises admission in all 5 seeds (+1.8 pp), about one third of the 5.65 pp gap to ZeroScore. ZeroScore is still higher in every seed.
+- So the ceiling is harmful but is not the main cause. Most of the shortfall, and most of the CPU/GPU stranding, remains with the ceiling off.
+- Selected nodes of C differ from A in about 97% of jointly admitted pods, and from B in about 99.8%.
+- Not tested: which remaining part (CPU term in the fill score, spread-first rule for CPU-only pods, rounding ties, look-ahead) accounts for the rest. No such arm was run.

@@ -1,0 +1,10 @@
+ExpDir: experiments\audit\TBP_noceil\123
+    cc: experiments\audit\TBP_noceil\123\cc_owdefault_dr0.0_tn1.3_ts123_if1.0_md3395.yaml
+    sc: experiments\audit\TBP_noceil\123\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    Ex: ./bin/simon_audit.exe apply --extended-resources "gpu" -f experiments\audit\TBP_noceil\123\cc_owdefault_dr0.0_tn1.3_ts123_if1.0_md3395.yaml --default-scheduler-config experiments\audit\TBP_noceil\123\sc_TBP1000_deshare_gsbest_md8d88.yaml
+    >>: experiments\audit\TBP_noceil\123\log-cc_owdefault_dr0.0_tn1.3_ts123_if1.0_md3395.yaml-sc_TBP1000_deshare_gsbest_md8d88.yaml.log 
+
+Failed pods: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\TBP_noceil\123\analysis_fail.out
+Log grep: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\TBP_noceil\123\analysis_grep.out
+In:  C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\TBP_noceil\123 
+Out: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\TBP_noceil\123\analysis.csv

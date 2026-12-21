@@ -1,7 +1,7 @@
 import pandas as pd, glob
 rows=[]
 for seed in [42,123,456,789,1011]:
-    for arm,d in (("proposed","TBP"),("zero","ZeroScore")):
+    for arm,d in (("proposed","TBP"),("noceil","TBP_noceil"),("zero","ZeroScore")):
         df=pd.read_csv(f"{d}/{seed}/snapshot/ds01/InitSchedule/node-snapshot.csv")
         g=[c for c in df.columns if c.startswith("gpu_milli_left_")]
         free=df[g].fillna(0).sum(axis=1)
