@@ -1,0 +1,109 @@
+## main vs branch
+ebfb16e3f3eba5de5b4ba34408ea767473fb7875
+ebfb16e3f3eba5de5b4ba34408ea767473fb7875
+90c66d9d9296e0432c0f0fdc79779d8aa5f5782a
+90c66d9d9296e0432c0f0fdc79779d8aa5f5782a
+## ebfb16e parents
+978c696641cd1d5361054340b48237c0882b6f40 90c66d9d9296e0432c0f0fdc79779d8aa5f5782a
+## zips
+
+Name
+----
+fgcs_reviewer_experiments/
+fgcs_reviewer_experiments/.env.example
+fgcs_reviewer_experiments/scripts/
+fgcs_reviewer_experiments/scripts/remote_setup_smoke.sh
+fgcs_reviewer_experiments/scripts/E5_weight_sensitivity.py
+fgcs_reviewer_experiments/scripts/common.py
+fgcs_reviewer_experiments/scripts/E6_churn.py
+fgcs_reviewer_experiments/scripts/sync_to_remote.sh
+fgcs_reviewer_experiments/scripts/workload_generator.py
+fgcs_reviewer_experiments/scripts/E8_cpu_fallback.sh
+fgcs_reviewer_experiments/scripts/E8_cpu_fallback.py
+fgcs_reviewer_experiments/scripts/E2_openb_replay.py
+fgcs_reviewer_experiments/scripts/E7_workload_distribution.py
+fgcs_reviewer_experiments/scripts/E4_baselines.py
+fgcs_reviewer_experiments/scripts/E2b_throughput.py
+fgcs_reviewer_experiments/scripts/simulator.py
+fgcs_reviewer_experiments/scripts/E9_determinism.sh
+fgcs_reviewer_experiments/scripts/E10_latency.py
+fgcs_reviewer_experiments/scripts/E5_weight_sensitivity.sh
+fgcs_reviewer_experiments/scripts/E1_multiseed.sh
+fgcs_reviewer_experiments/scripts/remote_run_tmux.sh
+fgcs_reviewer_experiments/scripts/plot_all.py
+fgcs_reviewer_experiments/scripts/run_all.sh
+fgcs_reviewer_experiments/scripts/E1_multiseed.py
+fgcs_reviewer_experiments/scripts/.gitkeep
+fgcs_reviewer_experiments/scripts/E2c_latency_normalized.py
+fgcs_reviewer_experiments/scripts/E10_latency.sh
+fgcs_reviewer_experiments/scripts/E2_openb_replay.sh
+fgcs_reviewer_experiments/scripts/E3_ablation.sh
+fgcs_reviewer_experiments/scripts/E6_churn.sh
+fgcs_reviewer_experiments/scripts/E4_baselines.sh
+fgcs_reviewer_experiments/scripts/E3_ablation.py
+fgcs_reviewer_experiments/scripts/__pycache__/
+fgcs_reviewer_experiments/scripts/__pycache__/simulator.cpython-312.pyc
+fgcs_reviewer_experiments/scripts/__pycache__/plot_all.cpython-312.pyc
+fgcs_reviewer_experiments/scripts/__pycache__/common.cpython-312.pyc
+fgcs_reviewer_experiments/scripts/__pycache__/workload_generator.cpython-312.pyc
+fgcs_reviewer_experiments/scripts/E9_determinism.py
+fgcs_reviewer_experiments/scripts/E7_workload_distribution.sh
+fgcs_reviewer_experiments/configs/
+fgcs_reviewer_experiments/configs/scheduler_proposed_tierbinpacking.yaml
+fgcs_reviewer_experiments/configs/scheduler_fgd.yaml
+fgcs_reviewer_experiments/configs/scheduler_bestfit.yaml
+fgcs_reviewer_experiments/configs/test-cluster-config.yaml
+fgcs_reviewer_experiments/configs/test-scheduler-config-fgd.yaml
+fgcs_reviewer_experiments/configs/.gitkeep
+fgcs_reviewer_experiments/configs/cluster_smoke.yaml
+fgcs_reviewer_experiments/workloads/
+fgcs_reviewer_experiments/workloads/syn_seed999.csv
+fgcs_reviewer_experiments/workloads/E8_cpu_heavy.csv
+fgcs_reviewer_experiments/workloads/openb_subset_ge8000.csv
+fgcs_reviewer_experiments/workloads/syn_seed42.csv
+fgcs_reviewer_experiments/workloads/syn_seed123.csv
+fgcs_reviewer_experiments/workloads/.gitkeep
+fgcs_reviewer_experiments/workloads/syn_seed2024.csv
+fgcs_reviewer_experiments/workloads/syn_seed7.csv
+fgcs_reviewer_experiments/workloads/E7_openb_full.csv
+fgcs_reviewer_experiments/workloads/E7_synthetic.csv
+fgcs_reviewer_experiments/.env
+fgcs_reviewer_experiments/README.md
+fgcs_reviewer_experiments/logs/
+fgcs_reviewer_experiments/logs/smoke_local.log
+fgcs_reviewer_experiments/logs/smoke_simon.log
+fgcs_reviewer_experiments/logs/E9.log
+fgcs_reviewer_experiments/logs/sync.log
+fgcs_reviewer_experiments/logs/E2.log
+fgcs_reviewer_experiments/logs/E6.log
+----
+Archive:  revision/analysis.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+        0  2026-09-29 04:46   analysis/
+        0  2026-09-29 04:46   configs/
+        0  2026-09-29 04:46   figures/
+        0  2026-09-29 04:56   results/
+        0  2026-09-29 04:56   scripts/
+        0  2026-09-29 04:46   tables/
+        0  2026-09-29 04:46   workloads/
+     2610  2026-09-29 04:46   README.md
+      293  2026-09-29 04:46   requirements.txt
+    10945  2026-09-29 04:46   analysis/findings.md
+     5973  2026-09-29 04:46   analysis/FINAL_REPORT.md
+      352  2026-09-29 04:46   configs/test-cluster-config.yaml
+     1238  2026-09-29 04:46   configs/test-scheduler-config.yaml
+    20454  2026-09-29 04:56   figures/F1_cluster_characterization.pdf
+    17224  2026-09-29 04:56   figures/E7_churn.pdf
+    19111  2026-09-29 04:56   figures/F9_fulltrace_timeseries.pdf
+    20221  2026-09-29 04:56   figures/E2_waterfall.pdf
+    19111  2026-09-29 04:56   figures/E5_cdf.pdf
+    20448  2026-09-29 04:56   figures/F4_utilization_histograms.pdf
+    22199  2026-09-29 04:56   figures/E4_lines.pdf
+    16812  2026-09-29 04:56   figures/E1_boxplot.pdf
+    23223  2026-09-29 04:56   figures/F5_related_work_comparison.pdf
+    19111  2026-09-29 04:56   figures/E5_timeseries.pdf
+    18921  2026-09-29 04:56   figures/F2_pipeline_diagram.pdf
+    17074  2026-09-29 04:56   figures/E6_arrival.pdf
+    16460  2026-09-29 04:56   figures/E8_workload_hist.pdf
+    22199  2026-09-29 04:56   figures/F8_sensitivity_heatmap.pdf

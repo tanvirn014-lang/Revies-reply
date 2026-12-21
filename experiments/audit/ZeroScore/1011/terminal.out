@@ -1,0 +1,10 @@
+ExpDir: experiments\audit\ZeroScore\1011
+    cc: experiments\audit\ZeroScore\1011\cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md4a4a.yaml
+    sc: experiments\audit\ZeroScore\1011\sc_Zero1_deshare_gsbest_mddf0b.yaml
+    Ex: ./bin/simon_audit.exe apply --extended-resources "gpu" -f experiments\audit\ZeroScore\1011\cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md4a4a.yaml --default-scheduler-config experiments\audit\ZeroScore\1011\sc_Zero1_deshare_gsbest_mddf0b.yaml
+    >>: experiments\audit\ZeroScore\1011\log-cc_owdefault_dr0.0_tn1.3_ts1011_if1.0_md4a4a.yaml-sc_Zero1_deshare_gsbest_mddf0b.yaml.log 
+
+Failed pods: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\ZeroScore\1011\analysis_fail.out
+Log grep: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\ZeroScore\1011\analysis_grep.out
+In:  C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\ZeroScore\1011 
+Out: C:\Users\HP\Documents\SM_Naim\kubernetes-scheduler-simulator\experiments\audit\ZeroScore\1011\analysis.csv

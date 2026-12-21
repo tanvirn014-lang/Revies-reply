@@ -1,0 +1,273 @@
+diff --git a/pkg/simulator/core.go b/pkg/simulator/core.go
+index 351df35..af24e18 100644
+--- a/pkg/simulator/core.go
++++ b/pkg/simulator/core.go
+@@ -14,6 +14,7 @@ import (
+ 	storagev1 "k8s.io/api/storage/v1"
+ 
+ 	"github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/api/v1alpha1"
++	simonplugin "github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/simulator/plugin"
+ 	"github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/type"
+ 	"github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/utils"
+ )
+@@ -86,6 +87,8 @@ func Simulate(cluster ResourceTypes, apps []AppResource, opts ...Option) (*simon
+ 		return nil, err
+ 	}
+ 	defer sim.Close()
++	simonplugin.InitDecisionTrace() // no-op unless SIMON_DECISION_TRACE is set
++	defer simonplugin.CloseDecisionTrace()
+ 
+ 	cluster.Pods, err = GetValidPodExcludeDaemonSet(cluster)
+ 	if err != nil {
+diff --git a/pkg/simulator/plugin/revision_tbp_config.go b/pkg/simulator/plugin/revision_tbp_config.go
+index 85f80db..049d853 100644
+--- a/pkg/simulator/plugin/revision_tbp_config.go
++++ b/pkg/simulator/plugin/revision_tbp_config.go
+@@ -4,6 +4,7 @@ import (
+ 	"fmt"
+ 	simontype "github.com/hkust-adsl/kubernetes-scheduler-simulator/pkg/type"
+ 	"math"
++	"os"
+ )
+ 
+ // RevisionTBPConfig controls independent mechanisms. Memory comes from NodeInfo,
+@@ -38,7 +39,13 @@ func (c RevisionTBPConfig) Validate() error {
+ 	return nil
+ }
+ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource, c RevisionTBPConfig, mem float64, preference string) int64 {
++	return configuredRevisionScoreTraced(n, p, c, mem, preference, "", "")
++}
++
++// configuredRevisionScoreTraced is the scoring logic; podName/nodeName are used for decision tracing only.
++func configuredRevisionScoreTraced(n simontype.NodeResource, p simontype.PodResource, c RevisionTBPConfig, mem float64, preference string, podName, nodeName string) int64 {
+ 	if p.GpuNumber > 0 && p.MilliGpu != 1000 {
++		TraceScore(podName, nodeName, p.GpuNumber, int(p.MilliCpu), 0, 0, 0, 1, 0, 1, 0, 0, int64(p.MilliGpu))
+ 		return 0
+ 	} // unsupported, never call exclusive allocation on sharing experiments
+ 	gpu, cpu := 0.0, 0.0
+@@ -55,26 +62,37 @@ func configuredRevisionScore(n simontype.NodeResource, p simontype.PodResource,
+ 			base *= 1.5
+ 		}
+ 	}
++	base0 := base // base before tier/ceiling/look-ahead
++	mTier, ceil, look := 1.0, 0, 1.0
+ 	if c.Tier {
+ 		pt, pk := simontype.GpuTypeToTier(preference)
+ 		nt, nk := simontype.GpuTypeToTier(n.GpuType)
+-		base *= simontype.TierMultiplier(pt, nt, pk, nk)
++		mTier = simontype.TierMultiplier(pt, nt, pk, nk)
++		base *= mTier
+ 	}
+-	if c.Ceiling && math.Max(math.Max(gpu, cpu), mem) > c.CeilingValue {
++	if c.Ceiling && !ceilingOffAudit && math.Max(math.Max(gpu, cpu), mem) > c.CeilingValue {
+ 		base *= c.Penalty
++		ceil = 1
+ 	}
+ 	if c.Lookahead && p.GpuNumber >= c.Activation {
+ 		r := numFreeGpus(n) - p.GpuNumber
+ 		if r < 0 {
++			TraceScore(podName, nodeName, p.GpuNumber, int(p.MilliCpu), gpu, cpu, base0, mTier, ceil, 0, 0, 0, int64(p.MilliGpu))
+ 			return 0
+ 		}
+ 		if r == 0 {
+-			base *= 1.15
++			look = 1.15
+ 		} else if r%c.Remainder == 0 {
+-			base *= 1.10
++			look = 1.10
+ 		} else {
+-			base *= .90
++			look = .90
+ 		}
++		base *= look
+ 	}
+-	return int64(math.Max(0, math.Min(100, math.Round(base*100))))
++	out := int64(math.Max(0, math.Min(100, math.Round(base*100))))
++	TraceScore(podName, nodeName, p.GpuNumber, int(p.MilliCpu), gpu, cpu, base0, mTier, ceil, look, base, out, int64(p.MilliGpu))
++	return out
+ }
++
++// ceilingOffAudit disables the 0.85 ceiling penalty when SIMON_CEILING_OFF=1 (audit ablation only; default behaviour unchanged).
++var ceilingOffAudit = os.Getenv("SIMON_CEILING_OFF") == "1"
+diff --git a/pkg/simulator/plugin/tier_bin_packing_score.go b/pkg/simulator/plugin/tier_bin_packing_score.go
+index db4050a..6bbe045 100644
+--- a/pkg/simulator/plugin/tier_bin_packing_score.go
++++ b/pkg/simulator/plugin/tier_bin_packing_score.go
+@@ -224,7 +224,7 @@ func (plugin *TierBinPackingScorePlugin) Score(ctx context.Context, state *frame
+ 		mem = float64(ni.Requested.Memory+req.Memory().Value()) / float64(ni.Allocatable.Memory)
+ 	}
+ 	preference := p.Annotations["fgcs.example/soft-gpu-preference"]
+-	score := configuredRevisionScore(nodeRes, podRes, plugin.cfg, mem, preference)
++	score := configuredRevisionScoreTraced(nodeRes, podRes, plugin.cfg, mem, preference, utils.GeneratePodKey(p), nodeName)
+ 	return score, framework.NewStatus(framework.Success)
+ }
+ 
+diff --git a/pkg/simulator/simulator.go b/pkg/simulator/simulator.go
+index 877f859..aeb4c3f 100755
+--- a/pkg/simulator/simulator.go
++++ b/pkg/simulator/simulator.go
+@@ -1,6 +1,7 @@
+ package simulator
+ 
+ import (
++	"os"
+ 	"context"
+ 	"encoding/json"
+ 	"fmt"
+@@ -35,6 +36,7 @@ import (
+ 
+ // Simulator is used to simulate a cluster and pods scheduling
+ type Simulator struct {
++	lastFailReason string // decision-trace only
+ 	// kube client
+ 	// externalclient  externalclientset.Interface
+ 	client          externalclientset.Interface
+@@ -158,6 +160,9 @@ func New(opts ...Option) (Interface, error) {
+ 		simontype.TierBinPackingScorePluginName: func(configuration runtime.Object, handle framework.Handle) (framework.Plugin, error) {
+ 			return simonplugin.NewTierBinPackingScorePlugin(configuration, handle)
+ 		},
++		simontype.ZeroScorePluginName: func(configuration runtime.Object, handle framework.Handle) (framework.Plugin, error) {
++			return simonplugin.NewZeroScorePlugin(configuration, handle)
++		},
+ 	}
+ 	sim.scheduler, err = scheduler.New(
+ 		sim.client,
+@@ -304,6 +309,7 @@ func (sim *Simulator) deletePod(p *corev1.Pod) error {
+ func (sim *Simulator) assumePod(pod *corev1.Pod) *simontype.UnscheduledPod {
+ 	err := sim.createPod(pod)
+ 	if err != nil || sim.isPodUnscheduled(pod.Namespace, pod.Name) {
++		sim.lastFailReason = sim.podFailureReason(pod) // trace only; read before the pod is deleted
+ 		if err = sim.deletePod(pod); err != nil {
+ 			log.Errorf("[assumePod] failed to delete pod(%s)\n", utils.GeneratePodKey(pod))
+ 		}
+@@ -322,6 +328,7 @@ func (sim *Simulator) SchedulePods(pods []*corev1.Pod) []simontype.UnscheduledPo
+ 				Pod:    pod,
+ 				Reason: fmt.Sprintf("pod(%s) has unscheduled annotation", utils.GeneratePodKey(pod)),
+ 			})
++			simonplugin.TraceResult(utils.GeneratePodKey(pod), "", false, "unscheduled-annotation")
+ 			continue
+ 		}
+ 
+@@ -330,9 +337,17 @@ func (sim *Simulator) SchedulePods(pods []*corev1.Pod) []simontype.UnscheduledPo
+ 			podRes := utils.GetPodResource(pod)
+ 			sim.arrPodGpuMilli += podRes.TotalMilliGpu()
+ 			log.Infof("[%d] attempt to create pod(%s)\n", i, utils.GeneratePodKey(pod))
++			podKey := utils.GeneratePodKey(pod)
+ 			if unscheduledPod := sim.assumePod(pod); unscheduledPod != nil {
+ 				log.Infof("[%d] failed to schedule pod(%s): %s\n", i, utils.GeneratePodKey(pod), utils.GetPodResource(pod).Repr())
+ 				failedPods = append(failedPods, *unscheduledPod)
++				simonplugin.TraceResult(podKey, "", false, sim.lastFailReason)
++			} else {
++				node := ""
++				if got, _ := sim.client.CoreV1().Pods(pod.Namespace).Get(sim.ctx, pod.Name, metav1.GetOptions{}); got != nil {
++					node = got.Spec.NodeName
++				}
++				simonplugin.TraceResult(podKey, node, true, "")
+ 			}
+ 		} else {
+ 			log.Infof("[%d] attempt to delete pod(%s)\n", i, utils.GeneratePodKey(pod))
+@@ -346,6 +361,19 @@ func (sim *Simulator) SchedulePods(pods []*corev1.Pod) []simontype.UnscheduledPo
+ 	return failedPods
+ }
+ 
++// podFailureReason returns the scheduler's failure message for the pod (trace only).
++func (sim *Simulator) podFailureReason(pod *corev1.Pod) string {
++	got, _ := sim.client.CoreV1().Pods(pod.Namespace).Get(sim.ctx, pod.Name, metav1.GetOptions{})
++	if got != nil {
++		for _, c := range got.Status.Conditions {
++			if c.Message != "" {
++				return c.Message
++			}
++		}
++	}
++	return "unschedulable"
++}
++
+ func (sim *Simulator) Close() {
+ 	sim.cancelFunc()
+ }
+@@ -482,6 +510,9 @@ func (sim *Simulator) syncClusterResourceList(resourceList ResourceTypes) ([]sim
+ 		return resourceList.Nodes[i].Name < resourceList.Nodes[j].Name
+ 	})
+ 	randomIndex := rand.Perm(len(resourceList.Nodes))
++	if mode := os.Getenv("FGCS_NODE_PERM"); mode != "" { // audit-only override; unset by default (no behaviour change, no extra rand calls)
++		randomIndex = fgcsOverridePerm(len(resourceList.Nodes), mode)
++	}
+ 	for i := 0; i < len(randomIndex); i++ {
+ 		idx := randomIndex[i]
+ 		resourceList.Nodes[i].Name = fmt.Sprintf("%04d-", idx) + resourceList.Nodes[i].Name
+diff --git a/pkg/type/const.go b/pkg/type/const.go
+index 7cf4355..6ed0c09 100644
+--- a/pkg/type/const.go
++++ b/pkg/type/const.go
+@@ -11,6 +11,7 @@ const (
+ 	BestFitScorePluginName       = "BestFitScore"
+ 	FGDScorePluginName           = "FGDScore"
+ 	TierBinPackingScorePluginName = "TierBinPackingScore"
++	ZeroScorePluginName           = "ZeroScore"
+ 
+ 	NewNodeNamePrefix    = "simon"
+ 	DefaultSchedulerName = "simon-scheduler"
+diff --git a/scripts/generate_config_and_run.py b/scripts/generate_config_and_run.py
+index d78e561..d843bd2 100644
+--- a/scripts/generate_config_and_run.py
++++ b/scripts/generate_config_and_run.py
+@@ -27,6 +27,7 @@ SCORE_POLICY_ABBR = {
+     "BestFitScore":       "BestFit",
+     "FGDScore":           "FGD",
+     "TierBinPackingScore": "TBP",
++    "ZeroScore":          "Zero",
+ }
+ 
+ SCORE_PLUGINS_WITH_DIM_NORM_GPU_METHOD = [
+@@ -211,6 +212,7 @@ profiles:
+           - name: BestFitScore
+           - name: FGDScore
+           - name: TierBinPackingScore
++          - name: ZeroScore
+           # 
+           - name: ImageLocality
+           - name: NodeAffinity
+@@ -377,7 +379,7 @@ def exp(args):
+         log_dir = expdir
+         log_file = log_dir / ("log%s%s%s%s.log" % (LOGSEP, cluster_file.name, LOGSEP, scheduler_file.name))
+         ## start experiments
+-        command = './bin/simon apply --extended-resources "gpu" -f %s --default-scheduler-config %s' % (cluster_file, scheduler_file)
++        command = '%s apply --extended-resources "gpu" -f %s --default-scheduler-config %s' % (os.environ.get("SIMON_BIN", "./bin/simon"), cluster_file, scheduler_file)  # SIMON_BIN: optional override (audit on Windows)
+         print("    Ex:", command)
+         print("    >>:", log_file, "\n")
+         if args.execute:
+diff --git a/vendor/k8s.io/kubernetes/pkg/scheduler/core/generic_scheduler.go b/vendor/k8s.io/kubernetes/pkg/scheduler/core/generic_scheduler.go
+index 9b844ce..29d4690 100644
+--- a/vendor/k8s.io/kubernetes/pkg/scheduler/core/generic_scheduler.go
++++ b/vendor/k8s.io/kubernetes/pkg/scheduler/core/generic_scheduler.go
+@@ -147,6 +147,9 @@ func (g *genericScheduler) Schedule(ctx context.Context, fwk framework.Framework
+ 	trace.Step("Computing predicates done")
+ 
+ 	if len(feasibleNodes) == 0 {
++		if fgcsTraceEnabled() {
++			g.fgcsTrace(pod, nil, nil, true, "", &FitError{Pod: pod, NumAllNodes: g.nodeInfoSnapshot.NumNodes(), FilteredNodesStatuses: filteredNodesStatuses})
++		}
+ 		return result, &FitError{
+ 			Pod:                   pod,
+ 			NumAllNodes:           g.nodeInfoSnapshot.NumNodes(),
+@@ -156,6 +159,9 @@ func (g *genericScheduler) Schedule(ctx context.Context, fwk framework.Framework
+ 
+ 	// When only one node after predicate, just use it.
+ 	if len(feasibleNodes) == 1 {
++		if fgcsTraceEnabled() {
++			g.fgcsTrace(pod, feasibleNodes, nil, false, feasibleNodes[0].Name, nil)
++		}
+ 		return ScheduleResult{
+ 			SuggestedHost:  feasibleNodes[0].Name,
+ 			EvaluatedNodes: 1 + len(filteredNodesStatuses),
+@@ -169,6 +175,9 @@ func (g *genericScheduler) Schedule(ctx context.Context, fwk framework.Framework
+ 	}
+ 
+ 	host, err := g.selectHost(priorityList)
++	if fgcsTraceEnabled() {
++		g.fgcsTrace(pod, feasibleNodes, priorityList, true, host, err)
++	}
+ 	trace.Step("Prioritizing done")
+ 
+ 	return ScheduleResult{

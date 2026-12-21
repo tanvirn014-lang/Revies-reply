@@ -1,0 +1,12 @@
+apiVersion: simon/v1alpha1
+kind: Config
+metadata:
+  name: audit
+spec:
+  cluster:
+    customConfig: fgcs_reviewer_experiments/decision_audit/go_audit_20261217/runs/workload_seed456
+  customConfig:
+    shufflePod: false
+    workloadTuningConfig:
+      ratio: 0
+      seed: 456

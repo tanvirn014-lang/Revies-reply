@@ -1,0 +1,18 @@
+metric,table7,recomputed_from_table9,original_raw_log_value,status,evidence
+Proposed admission %,99.20,99.20,UNAVAILABLE,MATCH,mean(admitted)/500 over 5 seeds
+Proposed active nodes mean,274.0,274.0000,UNAVAILABLE,MATCH,"mean of [271, 281, 278, 279, 261]"
+"Proposed active nodes SD (sample, n-1)",8.2,8.1854,UNAVAILABLE,MATCH,statistics.stdev
+"Proposed active nodes SD (population, n)",8.2,7.3212,UNAVAILABLE,MISMATCH,statistics.pstdev
+Proposed probe fragmentation % mean,22.75,22.7476,UNAVAILABLE,MATCH,"mean of [22.511, 22.491, 23.235, 22.706, 22.795]"
+"Proposed probe fragmentation % SD (sample, n-1)",0.3,0.3014,UNAVAILABLE,MATCH,statistics.stdev
+"Proposed probe fragmentation % SD (population, n)",0.3,0.2696,UNAVAILABLE,MISMATCH,statistics.pstdev
+ZeroScore admission %,100.00,100.00,UNAVAILABLE,MATCH,mean(admitted)/500 over 5 seeds
+ZeroScore active nodes mean,249.4,253.6000,UNAVAILABLE,MISMATCH,"mean of [243, 254, 263, 263, 245]"
+"ZeroScore active nodes SD (sample, n-1)",9.0,9.5289,UNAVAILABLE,MISMATCH,statistics.stdev
+"ZeroScore active nodes SD (population, n)",9.0,8.5229,UNAVAILABLE,MISMATCH,statistics.pstdev
+ZeroScore probe fragmentation % mean,20.53,20.5250,UNAVAILABLE,MATCH,"mean of [20.734, 20.091, 20.857, 20.321, 20.622]"
+"ZeroScore probe fragmentation % SD (sample, n-1)",0.31,0.3136,UNAVAILABLE,MATCH,statistics.stdev
+"ZeroScore probe fragmentation % SD (population, n)",0.31,0.2805,UNAVAILABLE,MISMATCH,statistics.pstdev
+DIAGNOSTIC: seed-789 ZeroScore nodes needed for mean 249.4,249.4,242,UNAVAILABLE,DIAGNOSTIC ONLY,"5*249.4 - sum(other four); arithmetic, not evidence"
+DIAGNOSTIC: sample SD if seed-789=242,9.0,8.9610,UNAVAILABLE,DIAGNOSTIC ONLY,consistency of SD with the hypothetical; not evidence
+"DIAGNOSTIC: any single entry could be the odd one (seed,value needed)",249.4,"[(42, 222), (123, 233), (456, 242), (789, 242), (1011, 224)]",UNAVAILABLE,DIAGNOSTIC ONLY,the arithmetic cannot say WHICH seed is wrong

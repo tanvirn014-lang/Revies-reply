@@ -1,0 +1,5 @@
+policy,seeds,admission_pct_mean,active_nodes_mean,active_nodes_sd,frag_bellman_pct_mean,frag_bellman_pct_sd,frag_origin_Q124_pct_mean
+zeroscore,42/123/456/789/1011,100.00,250.0,8.7,22.76,2.39,9.57
+tbp_000,42/123/456/789/1011,99.12,364.0,4.7,20.13,2.15,8.34
+tbp_011,42/123/456/789/1011,99.24,288.2,5.4,23.77,1.88,12.14
+tbp_111,42/123/456/789/1011,99.24,288.2,5.4,23.77,1.88,12.14

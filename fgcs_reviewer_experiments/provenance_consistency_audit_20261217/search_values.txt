@@ -1,0 +1,74 @@
+## zip logs
+total 142
+drwxr-xr-x 1 HP 197121     0 Sep 30 14:16 .
+drwxr-xr-x 1 HP 197121     0 Sep 30 13:33 ..
+-rw-r--r-- 1 HP 197121     0 Sep 30 13:16 .gitkeep
+drwxr-xr-x 1 HP 197121     0 Sep 30 13:24 .matplotlib_cache
+-rw-r--r-- 1 HP 197121   491 Sep 30 13:22 E1.log
+-rw-r--r-- 1 HP 197121  1075 Sep 30 13:24 E10.log
+-rw-r--r-- 1 HP 197121   287 Sep 30 13:22 E2.log
+-rw-r--r-- 1 HP 197121  8488 Sep 30 14:03 E2_diagnosis.md
+-rw-r--r-- 1 HP 197121  4638 Sep 30 14:16 E2_diagnostics_D1_D2_D3.md
+-rw-r--r-- 1 HP 197121 32874 Sep 30 14:07 E2_fix.diff
+-rw-r--r-- 1 HP 197121  1203 Sep 30 14:07 E2_rerun.log
+-rw-r--r-- 1 HP 197121   990 Sep 30 14:15 E2b_D1_D2.log
+-rw-r--r-- 1 HP 197121   511 Sep 30 14:06 E2b_rerun.log
+-rw-r--r-- 1 HP 197121   670 Sep 30 14:16 E2c_D3.log
+-rw-r--r-- 1 HP 197121  1262 Sep 30 13:23 E3.log
+-rw-r--r-- 1 HP 197121  1260 Sep 30 14:07 E3_rerun.log
+-rw-r--r-- 1 HP 197121   239 Sep 30 13:23 E4.log
+-rw-r--r-- 1 HP 197121   239 Sep 30 14:07 E4_rerun.log
+-rw-r--r-- 1 HP 197121    20 Sep 30 13:23 E5.log
+-rw-r--r-- 1 HP 197121   262 Sep 30 13:24 E6.log
+-rw-r--r-- 1 HP 197121   914 Sep 30 13:24 E7.log
+-rw-r--r-- 1 HP 197121   273 Sep 30 13:24 E8.log
+-rw-r--r-- 1 HP 197121   238 Sep 30 13:24 E9.log
+-rw-r--r-- 1 HP 197121  1727 Sep 30 13:24 plots.log
+-rw-r--r-- 1 HP 197121  5708 Sep 30 13:22 remote_setup.log
+-rw-r--r-- 1 HP 197121  8737 Sep 30 13:21 smoke_local.log
+-rw-r--r-- 1 HP 197121  8737 Sep 30 13:22 smoke_simon.log
+-rw-r--r-- 1 HP 197121  5167 Sep 30 13:22 sync.log
+## values search (all non-vendor text incl. zips)
+-- 20.734
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/decision_audit/REVIEWER_RESPONSE_EVIDENCE_REPORT.md
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 22.511
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 22.491
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 23.235
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 20.857
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 20.321
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/decision_audit/REVIEWER_RESPONSE_EVIDENCE_REPORT.md
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 20.622
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 22.795
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 22.706
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+-- 20.091
+./experiments/analysis/expected_results/analysis_frag_ratio_discrete.csv
+./fgcs_reviewer_experiments/provenance_consistency_audit_20261217/search_values.txt
+## seeds 456/789/1011 in experiment scripts
+revision/scripts/run_experiment.py:300:    seeds = [42, 123, 456, 789, 1011]
+revision/scripts/run_experiment.py:426:    seeds = [42, 123, 456, 789, 1011]
+experiments/run_experiment.py:277:    seeds = [42, 123, 456, 789, 1011]
+experiments/run_experiment.py:403:    seeds = [42, 123, 456, 789, 1011]
+## E1 seeds
+seed,policy,fragmentation_rate,scheduling_latency_ms,gpu_utilization,node_consolidation
+42,default,42.52,286.895,18.34,451
+42,our_optimized,3.61,566.134,20.27,208
+7,default,44.41,317.216,16.48,456
+7,our_optimized,2.78,589.31,19.06,199
+['123', '2024', '42', '7', '999'] dict_keys(['seed', 'policy', 'fragmentation_rate', 'scheduling_latency_ms', 'gpu_utilization', 'node_consolidation', 'pods_scheduled_pct'])

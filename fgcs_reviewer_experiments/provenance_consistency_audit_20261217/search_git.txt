@@ -1,0 +1,87 @@
+## branches/tags
+  main
+* revision/fgcs-auditable-evaluation
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
+  remotes/origin/revision/fgcs-auditable-evaluation
+## stash
+## reflog count
+2
+## all commits (all refs)
+ebfb16e 2026-12-17 SM Naim Merge pull request #1 from smnaimcs/revision/fgcs-auditable-evaluation
+90c66d9 2026-12-17 Md. Shymon Islam rev 2
+467be51 2026-09-29 Md. Shymon Islam Update experimental suite with 100% empirical node utilization loading
+1300faf 2026-09-29 Md. Shymon Islam Complete FGCS experimental revision suite (E1-E8, F1-F10 figures, T1-T11 tables, analysis reports)
+978c696 2026-09-24 smnaimcs wip: pre-cleanup state
+a83f8cf 2026-09-23 smnaimcs chore: ignore bin/
+f61daea 2026-09-23 smnaimcs feat(plugin): implement TierBinPackingScorePlugin
+8f3d641 2024-07-01 Qizhen WENG Update README.md with asciinema demo
+f2569be 2023-06-05 qzweng add data README
+4b2900b 2023-06-05 Qizhen WENG Update README for auxiliary py scripts
+a8698f3 2023-06-05 qzweng update README: docker image, experiments results, python script
+cdfe581 2023-05-11 Lingyun Yang Update README.md
+aceb789 2023-05-11 qzweng polish README
+6bb7adb 2023-05-11 qzweng rename files
+2c62cd9 2023-05-11 qzweng polish README and scripts
+c525551 2023-05-11 qzweng polish scripts
+9102a87 2023-05-11 qzweng improve data bash script
+6924aba 2023-05-11 qzweng add multigpu traces
+98b66af 2023-05-10 qzweng README minor update
+7771757 2023-05-10 qzweng update description
+a01fd94 2023-05-10 mental2008 Update README
+03630a4 2023-05-10 mental2008 Update README
+50a6b91 2023-05-10 qzweng add req
+1853fc0 2023-05-10 qzweng add expected results and plotting
+a512f76 2023-05-10 mental2008 Update README
+03c81dc 2023-05-10 Lingyun Yang Update README (#7)
+f2cd8af 2023-05-10 qzweng minor
+aea5f90 2023-05-10 qzweng minor
+1ef99e4 2023-05-10 qzweng experiment README and scripts
+ca52ead 2023-05-10 mental2008 Update gitignore & remove large binary files
+c5d08f3 2023-05-10 mental2008 Update GPU types
+940fc9a 2023-05-09 qzweng analysis scripts
+9ef93d4 2023-05-09 qzweng add traces for simulator input
+fae0796 2023-05-09 mental2008 Update README and upload bin folders
+97f5c2c 2023-05-07 mental2008 Initial commit for kubernetes scheduler simulator
+afc309d 2023-05-04 Qizhen WENG Initial commit
+## history file names matching
+FGCS-S-26-04466_manuscript.pdf
+fgcs_reviewer_experiments/decision_audit/per_seed_summary.csv
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed123_NaiveBP.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed123_ZeroScore.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed123_default.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed123_our_optimized.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed2024_NaiveBP.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed2024_ZeroScore.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed2024_default.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed2024_our_optimized.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed42_NaiveBP.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed42_ZeroScore.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed42_default.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed42_our_optimized.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed7_NaiveBP.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed7_ZeroScore.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed7_default.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed7_our_optimized.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed999_NaiveBP.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed999_ZeroScore.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed999_default.jsonl.gz
+fgcs_reviewer_experiments/decision_audit/traces/trace_seed999_our_optimized.jsonl.gz
+fgcs_reviewer_experiments/plots/E1_multiseed_boxplot.pdf
+fgcs_reviewer_experiments/results/processed/E1_multiseed.csv
+fgcs_reviewer_experiments/results/processed/E1_multiseed_summary.csv
+fgcs_reviewer_experiments/results/raw/E1_multiseed_raw.csv
+fgcs_reviewer_experiments/scripts/E1_multiseed.py
+fgcs_reviewer_experiments/scripts/E1_multiseed.sh
+results/E1_multiseed.csv
+revision/MANUSCRIPT_CHANGE_PLAN.md
+revision/manuscript/DIFF_REPORT.md
+revision/manuscript/MANUSCRIPT_REWRITE.md
+revision/manuscript/MANUSCRIPT_REWRITE_CLEAN.md
+revision/manuscript/figures/Fig1_architecture.pdf
+revision/manuscript/figures/Fig2_consolidation_vs_frag_E3.pdf
+revision/manuscript/figures/Fig3_multiseed_E1.pdf
+revision/manuscript/figures/Fig4_baselines_E4.pdf
+revision/manuscript/figures/Fig5_openb_E2.pdf
+revision/manuscript/figures/Fig6_throughput_E2b_D1.pdf
+revision/manuscript/figures/Fig7_sensitivity_E5.pdf

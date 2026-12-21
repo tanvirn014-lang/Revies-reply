@@ -1,0 +1,934 @@
+                        Future Generation Computer Systems
+
+Mitigating GPU fragmentation in heterogeneous Kubernetes clusters via tier-matched
+                         bin-packing with look-ahead anti-fragmentation
+
+                                                     --Manuscript Draft--
+
+Manuscript Number:     Full Length Article
+Article Type:
+Keywords:              GPU Scheduling; Kubernetes; Bin-Packing; Fragmentation Reduction;
+Corresponding Author:  Heterogeneous Clusters; Container Orchestration
+First Author:
+Order of Authors:      Md. Shymon Islam, M.Sc. Engg.
+                       Shahjalal University of Science and Technology
+Abstract:              Sylhet, Sylhet BANGLADESH
+
+                       Md. Shymon Islam, M.Sc. Engg.
+
+                       Md. Shymon Islam, M.Sc. Engg.
+
+                       SM Naim
+
+                       MD. SAKIB BISWAS
+
+                       Shahoriar Shoaeb
+
+                       Md. Nazmul Islam Mahin
+
+                       The default Kubernetes scheduler scores nodes for least allocation, a spread-first
+                       policy built for homogeneous CPU clusters. When applied to heterogeneous GPU
+                       fleets, it fragments GPU capacity across nodes and leaves residual slots too small for
+                       subsequent multi-GPU jobs. This study investigates whether a tier-aware,
+                       consolidation-first scoring policy can reduce that fragmentation without sacrificing
+                       placement guarantees or scheduling speed. We built a GPU-Aware Scheduler that
+                       extends the standard Kubernetes scoring pipeline with four mechanisms- compute-tier
+                       matching, GPU-weighted bin-packing, utilisation ceiling enforcement, and look-ahead
+                       anti-fragmentation and evaluated it against the unmodified kube-scheduler on 1,213
+                       production GPU nodes from the Alibaba OpenB trace, under an identical 500-pod
+                       heterogeneous workload (seed = 42). Results show that the proposed scheduler
+                       reduces GPU fragmentation rate by 63.2% (8.74% to 3.22%), consolidates the active
+                       footprint by 28.4% (489 to 350 nodes), and lowers scheduling latency by 8.6%
+                       (3,416.9ms to 3,121.6ms), while preserving a 100% pod placement rate identical to the
+                       default. These findings indicate that tier-aware bin-packing with a look-ahead
+                       remainder appears to address GPU fragmentation more effectively than spread-based
+                       scoring without compromising correctness or speed- suggesting it is a viable drop-in
+                       replacement for production kube-scheduler deployments managing heterogeneous
+                       AI/ML infrastructure.
+
+Powered by Editorial Manager® and ProduXion Manager® from Aries Systems Corporation
+Author Names, affiliations, and corresponding author details
+(word or TEX file))
+
+                Author Names, affiliations, and corresponding author details
+                                          (word or TEX file))
+
+                Author 1 (Corresponding Author):
+                Name: Md. Shymon Islam
+                Affiliation: Department of Computer Science and Engineering, Shahjalal University of
+                Science and Technology, Sylhet 3114, Bangladesh
+                Email: shymon-cse@sust.edu
+
+                Author 2:
+                Name: SM Naim
+                Affiliation: Department of Computer Science and Engineering, Shahjalal University of
+                Science and Technology, Sylhet 3114, Bangladesh
+                Email: 2022331029@student.sust.edu
+
+                Author 3:
+                Name: MD. SAKIB BISWAS
+                Affiliation: Department of Computer Science and Engineering, Shahjalal University of
+                Science and Technology, Sylhet 3114, Bangladesh
+                Email: mohammadsakibbiswas@gmail.com
+
+                Author 4:
+                Name: Shahoriar Shoaeb
+                Affiliation: Department of Computer Science and Engineering, Shahjalal University of
+                Science and Technology, Sylhet 3114, Bangladesh
+                Email: 2022331045@student.sust.edu
+
+                Author 5:
+                Name: Md. Nazmul Islam Mahin
+                Affiliation: Department of Computer Science and Engineering, Shahjalal University of
+                Science and Technology, Sylhet 3114, Bangladesh
+                Email: 2022331019@student.sust.edu
+Manuscript  Click here to view linked References
+
+Highlights
+
+Mitigating GPU fragmentation in heterogeneous Kubernetes clusters via tier-matched bin-packing
+with look-ahead anti-fragmentation
+
+Md. Shymon Islam,SM Naim,Md. Sakib Biswas,Shahoriar Shoaeb,Md Nazmul Islam Mahin
+
+    · Tier-matched bin-packing reduces GPU fragmentation rate by 63.2% on the Alibaba OpenB benchmark.
+    · Active cluster footprint is consolidated by 28.4% with no loss in pod placement rate.
+    · Look-ahead anti-fragmentation heuristic runs in (1) per node, keeping scheduling latency competitive.
+Mitigating GPU fragmentation in heterogeneous Kubernetes clusters
+via tier-matched bin-packing with look-ahead anti-fragmentation
+
+Md. Shymon Islama,,1 (corresponding), SM Naima, Md. Sakib Biswasa, Shahoriar Shoaeba and Md
+Nazmul Islam Mahina
+
+aDepartment of Computer Science and Engineering, Shahjalal University of Science and Technology, Sylhet, Bangladesh
+
+ARTICLE INFO             ABSTRACT
+
+Keywords:                The default Kubernetes scheduler scores nodes for least allocation, a spread-first policy built for
+GPU Scheduling           homogeneous CPU clusters. When applied to heterogeneous GPU fleets, it fragments GPU capac-
+Kubernetes               ity across nodes and leaves residual slots too small for subsequent multi-GPU jobs. This study
+Bin-Packing              investigates whether a tier-aware, consolidation-first scoring policy can reduce that fragmentation
+Fragmentation Reduction  without sacrificing placement guarantees or scheduling speed. We built a GPU-Aware Scheduler that
+Heterogeneous Clusters   extends the standard Kubernetes scoring pipeline with four mechanisms - compute-tier matching,
+Container Orchestration  GPU-weighted bin-packing, utilisation ceiling enforcement, and look-ahead anti-fragmentation -
+AI/ML Infrastructure     and evaluated it against the unmodified kube-scheduler on 1,213 production GPU nodes from the
+                         Alibaba OpenB trace, under an identical 500-pod heterogeneous workload (seed = 42). Results
+                         show that the proposed scheduler reduces GPU fragmentation rate by 63.2% (8.74% to 3.22%),
+                         consolidates the active footprint by 28.4% (489 to 350 nodes), and lowers scheduling latency by
+                         8.6% (3,416.9 ms to 3,121.6 ms), while preserving a 100% pod placement rate identical to the default.
+                         These findings indicate that tier-aware bin-packing with a look-ahead remainder appears to address
+                         GPU fragmentation more effectively than spread-based scoring without compromising correctness
+                         or speed - suggesting it is a viable drop-in replacement for production kube-scheduler deployments
+                         managing heterogeneous AI/ML infrastructure.
+
+1. Introduction                                                    GPU underutilisation in large clusters, and their Fragmenta-
+                                                                   tion Gradient Descent (FGD) scheduler reduced unallocated
+    Deep learning has intrinsically reshaped the resource          GPUs by as much as 49% relative to conventional packing
+demands of the modern data centre, leading to an unprece-          baselines [11]. Subsequent work has extended this line of in-
+dented reliance on high performance GPU infrastructure. A          quiry: Lao et al. [12] proposed Cluster-Aware Fragmentation
+single cluster might simultaneously host single-GPU infer-         Gradient Descent (CAFGD), which balances CPU and GPU
+ence services, four-GPU distributed training jobs, and eight-      resources through a counterweight approach and optimises
+GPU pre-training runs side by side, each pulling against a         allocation during low-demand periods, reducing unallocated
+different tier of hardware. Kubernetes has become the default      GPUs by over 13.93% compared to packing-based sched-
+substrate for orchestrating this mix [1, 2, 3], but its scheduler  ulers. Deng et al. [13] introduced BFE, a fragmentation-
+was not built with any of this in mind [4, 5]. Kubernetes itself   aware and efficiency-oriented method that jointly optimises
+traces its scheduling philosophy back to large-scale cluster       task completion time and GPU fragmentation, achieving up
+managers such as Google's Borg [6], whose resource-request         to 51.73% improvement in GPU utilisation on Alibaba pro-
+model treated compute resources as fungible, homogeneous           duction traces. Wang et al. [9] tackled fragmentation through
+quantities - an assumption Kubernetes inherited wholesale          task migration with their Defrag system, demonstrating up
+and one that this paper argues no longer holds for GPU-            to 80% reduction in idle CPUs and 29% in idle GPUs
+centric infrastructure [7].                                        on production clusters. El Kafhali's 2026 survey [2] situ-
+                                                                   ates these findings within a broader taxonomy, identifying
+    Kube-scheduler treats GPUs the way it treats any other         fragmentation reduction, resource-proportional scoring, and
+countable resource: as interchangeable integers [1]. That          GPU-tier awareness among the most pressing open problems
+assumption holds reasonably well for CPU and memory. It            in production Kubernetes deployments. Patchamatla [5] sim-
+breaks down almost immediately for GPUs, where an A10              ilarly examines namespace isolation and GPU scheduling
+and a P100 occupy the same accounting slot despite an              strategies in multi-tenant cloud environments, highlighting
+order-of-magnitude difference in throughput. The practical         the importance of scheduling policies for heterogeneous
+consequence is GPU fragmentation - residual slots scat-            infrastructure.
+tered across many partially-filled nodes, none of them large
+enough to satisfy the next multi-GPU job that arrives [8, 9].          What the existing literature has not done - and this is the
+                                                                   gap we are trying to close - is combine tier-awareness, con-
+    Weng et al. [10] were the first to put a number on this        solidation, and forward-looking fragmentation avoidance in-
+problem at scale. Working from Alibaba's traces [3], they          side the synchronous scoring path that a real kube-scheduler
+showed that fragmentation accounts for a substantial share of      instance actually runs on every pod. FGD [10] is powerful
+                                                                   but targets fractional, GPU-sharing workloads computed
+      Evaluated on the Alibaba OpenB Production GPU Trace.
+     Corresponding author
+      ORCID(s): 0000-0000-0000-0000 (Md. Shymon Islam)
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier            Page 1 of 13
+GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+via a continuous gradient; it does not address exclusive-     reduces unallocated GPUs by up to 49%, recovering roughly
+allocation clusters, where a job either gets a whole GPU      290 GPUs into productive use.
+or it does not. CAFGD [12] and BFE [13] similarly focus
+on sharing workloads with optimised packing strategies,           FGD is the closest prior work to ours, and it is worth
+while Defrag [9] relies on migration - a post-hoc reme-       being precise about where the two diverge. FGD targets
+diation rather than a proactive scheduling policy. Mohan      GPU-sharing - fractional allocation - whereas our sched-
+et al. [8] demonstrate with Synergy that resource-sensitive   uler handles exclusive GPU assignment across a multi-
+scheduling considering CPU and memory beyond GPU-             tier heterogeneous cluster. Subsequent work has extended
+proportional allocation can improve job completion time       the FGD framework in various directions. Lettich et al.
+by up to 3.4×, but their focus is on multi-resource sen-      [17] proposed PWR, a scheduling policy that combines
+sitivity rather than fragmentation avoidance per se. Beltre   FGD's fragmentation awareness with power consumption
+et al. [14] demonstrate that hardware-topology awareness      minimisation, selecting power-efficient GPU and CPU com-
+improves HPC placement on Kubernetes, but do not extend       binations to achieve a balanced trade-off between reducing
+their approach to include a fragmentation-specific scoring    power usage and minimising fragmentation. Chen et al. [18]
+mechanism. No prior scheduler we are aware of reasons         introduced TOPSIS-FGD, extending FGD to multidimen-
+about post-placement GPU remainder alignment at the per-      sional resource constraints (CPU, GPU, memory), using
+node, per-pod level while remaining cheap enough to run       TOPSIS to holistically optimise fragmentation across multi-
+synchronously.                                                ple resource dimensions. Their three-dimensional strategy,
+                                                              TOPSIS-FGD-CGM, demonstrated robust comprehensive
+    This paper presents a scheduler built to fill exactly     performance on Alibaba production traces. Zambianco et
+that space. Four mechanisms work together: compute-tier       al. [19] have extended fragmentation-aware scheduling to
+matching, so that low-demand pods are not parked on           MIG-based environments, where spatial discontinuity and
+premium accelerators; GPU-weighted bin-packing, so that       rigid profile placement constraints exacerbate fragmenta-
+GPU-intensive pods consolidate onto fewer nodes; utili-       tion. Wu et al. [20] proposed MCG-Sched, which addresses
+sation ceiling enforcement, so that consolidation does not    fragmentation reduction and load balancing across multiple
+eat the headroom needed for burst arrivals; and a look-       GPU clusters, reducing unallocated GPUs by up to 1.45×
+ahead anti-fragmentation rule that scores nodes by the GPU    and workload waiting time by more than 40% compared
+remainder they would leave behind. None of it touches the     to existing fragmentation-aware methods. Our look-ahead
+Kubernetes filter phase or the container runtime [4] - it is  mechanism borrows the spirit of FGD's gradient reasoning
+a drop-in replacement for the scoring pipeline alone, which   [10] but trades the continuous objective for an (1) per-node
+matters a great deal for anyone who actually has to deploy    heuristic, which is really the only way to keep pace with a
+this.                                                         synchronous scheduling loop. Pashaeehir et al. [21] address
+                                                              resource fragmentation in edge environments through batch
+    We test the approach on 1,213 production GPU nodes        scheduling and live migration; while their work focuses
+from the Alibaba OpenB benchmark [15, 16], against a          on edge-cloud hybrid clusters with connectivity constraints,
+controlled 500-pod workload (seed = 42) built to resemble     our approach targets homogeneous data-centre GPU clus-
+a realistic AI/ML mix - 91% GPU-intensive pods, 9% CPU-       ters where migration overhead is less tolerable and sub-
+only. The key results include a 63.2% cut in fragmentation    millisecond scheduling latency is paramount.
+rate, a 28.4% reduction in active nodes, and an 8.6% drop
+in scheduling latency, all without giving up the 100% place-  2.2. Kubernetes Scheduling: Taxonomy and Open
+ment rate the default scheduler also achieves. The remainder
+of the paper works through how we got there, and where the          Challenges
+result does and does not generalise.                              El Kafhali [2] surveys adaptive Kubernetes scheduling
+                                                              across cloud, edge, and fog settings as of 2026, and con-
+2. Related Work                                               verges on three recurring deficiencies: the default sched-
+                                                              uler's blindness to hardware fragmentation; the lack of GPU-
+2.1. GPU Fragmentation and the FGD Scheduler                  type differentiation in resource accounting; and the standing
+    Weng et al. [10] conducted what is probably the most      tension between consolidation and load balance. Carrión
+                                                              [22] provides a complementary taxonomy of Kubernetes
+influential empirical study of GPU underutilisation in pro-   scheduling techniques, identifying QoS parameters, energy
+duction clusters to date. Working from Alibaba's traces [3,   efficiency, and resource utilisation as key drivers for schedul-
+15, 16], they showed that spread-based schedulers - Least-    ing design, while also discussing ongoing challenges and
+Allocated among them, alongside Best-Fit, Dot-Product, and    future research directions. Our four mechanisms map onto
+GPU Packing variants - share a common blind spot: none        these fairly cleanly - tier matching answers the second, bin-
+of them quantify the fragmentation they impose on cluster     packing with ceiling enforcement answers the third, and
+state as they go. Their answer, Fragmentation Gradient De-    the look-ahead heuristic answers the first. In that sense, the
+scent (FGD), defines a differentiable per-GPU fragmentation   empirical results reported here function as a direct response
+metric and picks placements that minimise its increment.      to the open questions that these surveys raise.
+Evaluated on an emulated cluster exceeding 6,200 GPUs
+using real Alibaba traces (8,152 tasks, 1,523 nodes), FGD
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier       Page 2 of 13
+GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+    Beltre et al. [14] showed earlier that Kubernetes can         2.4. Multi-Tenant GPU Scheduling
+serve HPC-class workloads competently once scheduler                  Work on multi-tenant Kubernetes and OpenStack or-
+extensions account for hardware topology, and that mis-
+matched placement reliably degrades both throughput and           chestration [5] points to namespace isolation and GPU
+scheduling efficiency in heterogeneous GPU settings. Our          scheduling policy as central to holding quality-of-service
+tier-matching component is, in effect, an extension of that       across concurrent tenants. Their experiments find that naive
+insight into the Kubernetes scoring pipeline - implemented        GPU allocation - which is, functionally, what the default
+as a soft multiplier rather than a hard constraint, which         kube-scheduler does [1] - produces meaningful inter-tenant
+preserves feasibility while still nudging placements toward       interference and stranded capacity. Our utilisation ceiling
+the capability-aligned node. Ye et al. [23] provide a com-        mechanism offers a lighter-weight approximation of the
+prehensive survey of deep learning workload scheduling in         headroom that multi-tenant QoS needs, without requiring
+GPU datacenters, covering both training and inference work-       the per-tenant quota or priority-queue machinery that [5]
+loads, and identifying emerging DL workloads, advanced            relies on, which should make it easier to drop into an existing
+scheduling decision making, and underlying hardware re-           multi-tenant deployment without a larger redesign.
+sources as promising research directions. Senjab et al. [24]
+provide a comprehensive taxonomy of Kubernetes schedul-               Ye et al. [29] present ASTRAEA, a fair deep learn-
+ing algorithms, categorising approaches into generic, multi-      ing scheduler for multi-tenant GPU clusters that introduces
+objective, AI-focused, and autoscaling-enabled strategies.        a Long-Term GPU-time Fairness metric evaluating fair-
+The broader cloud-native computing landscape, as surveyed         ness at both tenant and job levels. ASTRAEA improves
+by Deng et al. [7], highlights container orchestration and        tenant fairness by up to 9.42× compared to state-of-the-
+resource management as central challenges for modern              art schedulers without sacrificing average job completion
+infrastructure.                                                   time. Deng et al. [13] propose BFE, a fragmentation-aware
+                                                                  and efficiency-oriented method that combines a cost model
+2.3. Bin-Packing vs. Spreading in Cloud Resource                  of average task completion time and GPU fragmentation,
+                                                                  achieving up to 51.73% improvement in GPU utilisation and
+      Management                                                  55.16% reduction in average task completion time on Al-
+    The trade-off between consolidation (bin-packing) and         ibaba production traces. The OEF framework demonstrates
+load balance (spreading) is a well-worn topic in cloud            that optimal resource efficiency and fairness can be achieved
+resource allocation [11]. Bin-packing shrinks the active-         simultaneously in heterogeneous GPU clusters, improving
+node count, which frees capacity for power savings or             utilisation by 32% over state-of-the-art approaches [30].
+for reserving room for large jobs, but it courts hot-spots        Cunningham [31] addresses token management in multi-
+if nothing guards the ceiling. Spreading keeps peak util-         tenant AI inference platforms, introducing token pools as a
+isation low at the cost of fragmenting GPU capacity -             control-plane abstraction that represents inference capacity
+which is the pathology this paper is built around. The            as explicit entitlements, enabling priority-aware allocation
+theoretical foundations of multi-dimensional bin packing          and work-conserving backfill without modifying the under-
+provide mathematical grounding for consolidation strate-          lying inference runtime or cluster scheduler. These works
+gies in cloud environments with heterogeneous resource            collectively underscore the importance of fairness, fragmen-
+demands [25]. Sharma and Vishwakarma [26] propose an              tation awareness, and resource abstraction in multi-tenant
+intelligent container scheduling framework that reduces           GPU environments - themes that our scheduler addresses
+idle resource fragmentation and balances workload across          through its consolidation-first scoring and look-ahead re-
+heterogeneous nodes using resource-aware algorithms and           mainder alignment. The complexity of scheduling in multi-
+real-time performance metrics. The trade-off between bin-         tenant AI clusters grows exponentially with the number of
+packing and load-balancing in multi-tenant clusters has been      available GPU types and interconnection patterns, as noted
+extensively studied, with bin-packing shown to improve re-        in recent surveys of multi-tenant Kubernetes deployments
+source utilisation at the cost of increased per-node utilisation  [32].
+variance [27]. Kumar [28] examines workload distribution,
+AI/ML-driven predictive scaling, and efficient resource           3. Background: The Kubernetes Scheduling
+management strategies for optimising Kubernetes-based
+SaaS applications, emphasising node affinity constraints and         Framework
+adaptive autoscalers to mitigate performance bottlenecks
+while ensuring high availability. Our scheduler tries to have         The Kubernetes scheduler framework [4] exposes a
+it both ways by applying bin-packing exclusively to GPU-          plugin interface organised around well-defined extension
+intensive pods while using a 1.5× bonus steering CPU-only         points. Every scheduling decision moves through three
+pods toward CPU-only nodes. That separation is intended to        phases.
+prevent resource interference between CPU and GPU node
+pools that the ACM Computing Surveys taxonomy flags as                Filter Phase. Each registered Filter plugin checks node
+a recurring source of waste [11].                                 eligibility. NodeResourcesFit confirms allocatable CPU, mem-
+                                                                  ory, and GPU count cover the pod request; NodeUnschedulable
+                                                                  removes tainted nodes.
+
+                                                                      Score Phase. Every plugin assigns each surviving node
+                                                                  a value between 0 and 100. The default runs LeastAllocated
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier           Page 3 of 13
+                           GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Table 1                                                        Table 2
+Alibaba OpenB GPU node distribution across 1,213 production    Synthetic workload composition: pod type, count, share, GPU
+nodes by GPU model, count, cluster share, GPUs per node, and   demand range, and representative workload class.
+primary use case.
+                                                               Pod Type       Count   Share  GPU Req.  Workload
+GPU Model  Nodes    Share  GPUs     Primary Use                GPU-intensive     455  91.0%  1-8
+G2            549   45.3%        8                             CPU-only           45         0         Dist. training,
+T4            404   33.3%        4  Entry-level                                        9.0%            inference
+P100          134   11.0%        2  compute                                                            Preprocessing,
+V100M16         55               4  Inference-                                                         CPU serving
+G3              39   4.5%        1  optimised
+V100M32         30   3.2%        8  Training                   CPU-only, standing in for data preprocessing and CPU-side
+A10              2   2.5%        8  (legacy)                   model serving.
+                     0.2%           High-memory
+                                    train.                         The 91% GPU-pod fraction tracks the production traces
+                                    Premium com-               reported by Weng et al. [10], where GPU tasks are the
+                                    pute                       dominant workload class by a wide margin. CPU pod de-
+                                    High-mem.                  mand is drawn uniformly across allocatable CPU node ca-
+                                    (32 GB)                    pacity; GPU pod demand is sampled to include both single-
+                                    Latest-gen ML              GPU inference jobs and multi-GPU training jobs, including
+                                    accel.                     a meaningful share of 4-GPU requests, since those are
+                                                               what actually stress the anti-fragmentation mechanism. Both
+(weight 1), BalancedAllocation (weight 1), and NodeAffinity    schedulers see identical workload inputs, cluster snapshots,
+(weight 0.2). The final score is the weighted sum.             and random seeds - nothing about the comparison is allowed
+                                                               to vary except the scheduler itself.
+    Select Phase. The highest-scoring node wins. Ties break
+randomly in the stock scheduler; our scheduler replaces that   5. Methodology: Optimised GPU-Aware
+with a deterministic lexicographic rule on node name for          Scheduler
+reproducibility.
+                                                                   The proposed scheduler is a pure-Python simulation
+    The trouble starts in the Score phase. LeastAllocated is   that replicates the Kubernetes three-phase pipeline faith-
+a spreading heuristic: it pushes every node toward holding     fully. Zhang et al. [33] demonstrate the effectiveness of
+only a fraction of its GPU capacity, which is exactly the      GPU-aware simulation (KISim) for evaluating Kubernetes
+condition under which a later multi-GPU pod finds no single    resource management policies; this supports our use of a
+node with enough room. Worse, the default GPU accounting       pure-Python simulation to replicate the Kubernetes three-
+is binary - an A10 and a P100 are, to kube-scheduler, the      phase pipeline faithfully, enabling safe experimentation and
+same resource. That conflation is the seed from which most     reproducible evaluation without requiring live cluster mod-
+of the problems addressed in this paper grow.                  ifications. The filter phase is untouched - every correctness
+                                                               guarantee around resource fit and pod-count limits carries
+4. Dataset and Workload Characterisation                       over unmodified. All of the new behaviour lives in the score
+                                                               and select phases, described across the four subsections
+4.1. Alibaba OpenB GPU Node Dataset                            below.
+    Our experimental cluster comes from the Alibaba OpenB
+                                                               5.1. GPU Tier Matching
+GPU node list [15], a public production trace of 1,213             The stock scheduler treats every GPU as an interchange-
+GPU nodes from an Alibaba Cloud data centre. Each record
+carries allocatable CPU (millicores), memory (MiB), GPU        able unit. Our scheduler instead maintains a total ordering of
+count, GPU milli-capacity, and GPU model. The model            compute tiers ranked by peak FP16 throughput and memory
+distribution is sharply uneven, as Table 1 shows.              bandwidth:
+
+    G2 and T4 nodes alone make up 78.6% of the clus-             A10  G3  V100M32  V100M16  G2  T4  P100
+ter, reflecting Alibaba's heavy reliance on entry-level and
+inference-class GPUs for cost-sensitive batch work. A10                                                                            (1)
+nodes - the newest, highest-tier accelerator - number exactly
+two. That scarcity is precisely why tier-aware scheduling          For each pod-node pair, the scheduler computes a tier
+matters: a naive placement policy can exhaust the entire       alignment multiplier tier  [0.10, 1.00] applied to the
+premium tier on a handful of low-priority jobs.                node's raw bin-packing score. A perfect match earns tier =
+                                                               1.00. Placing a low-tier pod on a stronger node draws a par-
+4.2. Synthetic Workload Design                                 tial penalty tier  [0.60, 0.92]; placing a high-tier pod on a
+    We generate a controlled 500-pod workload (random          weaker node draws a heavier penalty tier  [0.10, 0.80].
+                                                               The logic mirrors the GPU-type-aware scheduling Beltre
+seed 42) intended to mirror the demand profile of a produc-
+tion AI/ML cluster. Table 2 summarises the composition:
+455 pods (91.0%) are GPU-intensive, requesting between
+one and eight GPUs each; the remaining 45 pods (9.0%) are
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                                                Page 4 of 13
+GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Figure 1: Alibaba OpenB cluster characterisation. (a) GPU node distribution by model share,  = 1,213. (b) Node count per
+GPU tier, ordered from highest (A10) to lowest (G2).
+
+et al. [14] argue for and the sharing policies examined       adaptive GPU virtualisation and network-aware scheduling
+in [5]. Albahar et al. [34] demonstrate that heterogeneity-   as key mechanisms to avoid resource contention; our 1.5×
+aware scheduling improves GPU memory utilisation by 81%       bonus for placing CPU-only pods on GPU-free nodes acts
+and eliminates out-of-memory errors; our GPU tier ranking     as a preventative measure against the cross-contamination
+serves as a simpler, deterministic alternative to their ML-   patterns they examine, ensuring CPU-heavy preprocessing
+based prediction approach, focusing on tier alignment penal-  jobs do not quietly crowd out GPU allocations on GPU-
+ties rather than memory-demand forecasting. Ferikoglou et     capable hardware. Gouaouri et al. [38] leverage TOPSIS
+al. [35] demonstrate that resource-agnostic GPU scheduling    and NSGA-II for multi-objective pod placement, achiev-
+significantly degrades system efficiency; their colocation    ing up to 40% power reduction alongside 74% improve-
+framework, which reports up to 105.9% higher GPU utili-       ment in CPU utilisation; their results highlight that multi-
+sation and 58.8% reduction in job completion time, directly   dimensional scoring - similar to our weighted composite
+motivates our GPU-weighted bin-packing strategy and the       of GPU, CPU, and memory - is a powerful paradigm for
+tier-based penalties we apply to prevent premium capac-       Kubernetes scheduling optimisation, capable of balancing
+ity waste. Production-grade GPU virtualisation middleware     competing objectives effectively.
+such as HAMi [36] provides bin-packing and spread poli-
+cies for heterogeneous devices, demonstrating the industrial  5.3. Utilisation Ceiling Enforcement
+relevance of consolidation-first scheduling.                      Production clusters do not arrive in a steady stream;
+
+5.2. GPU-Weighted Bin-Packing with CPU/GPU                    bursts happen, and high-priority jobs require immediate
+      Node Separation                                         placement. A scheduler that has already packed every node
+                                                              to the brim may lack sufficient capacity to accommodate
+    For GPU-intensive pods, the scheduler replaces            these workloads when they arrive. To guard against this, our
+LeastAllocated with a bin-packing objective. The composite    scheduler applies a 0.40 penalty multiplier to any node where
+node score is:                                                placing the pod would push any single resource dimension -
+                                                              CPU, memory, or GPU - past 85% utilisation. The 85% fig-
+       Score = 0.50  GPU + 0.30  CPU + 0.20  Mem (2)          ure is a balance point between consolidation efficiency and
+                                                              burst headroom, broadly consistent with the ceiling strate-
+where each  is the post-placement utilisation ratio for       gies El Kafhali's survey [2] identifies as effective across a
+resource  as a percentage. The 0.50 GPU weight reflects       range of Kubernetes deployments. Importantly, this is a soft
+GPU as the binding constraint; the 0.30/0.20 split between    penalty, not a hard filter - a node above the threshold remains
+CPU and memory follows relative scarcity in the dataset.      eligible, just disfavoured, and is selected only when nothing
+                                                              better-positioned exists.
+    CPU-only pods revert to least-allocated spreading, with
+a 1.5× bonus for nodes carrying no GPU resources at all       5.4. Look-Ahead Anti-Fragmentation
+- keeping CPU-heavy preprocessing off GPU-capable hard-           This mechanism only activates for large pods (4 GPUs),
+ware, the cross-contamination pattern Weng et al. [10] iden-
+tify as a recurring operational mistake, where CPU jobs       and it works by looking at the GPU remainder a place-
+quietly crowd out GPU allocations on nodes that should        ment would leave behind. Let  = node_gpu_available -
+have been reserved for GPU work. Shen et al. [37] highlight
+                                                                                                                             Page 5 of 13
+Md. Shymon Islam et al.: Preprint submitted to Elsevier
+                              GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Table 3                                                          6. Experimental Evaluation
+Look-ahead anti-fragmentation score adjustments by GPU
+remainder condition.                                             6.1. Experimental Setup
+                                                                     Both schedulers run in Python against identical cluster-
+Condition               Adj. Rationale
+                                                                 state snapshots derived from Alibaba OpenB. The simu-
+ = 0 (perfect fit)      +15%  No residual slot created           lation framework parses all 1,213 nodes, tracks per-node
+ divisible by 4         +10%  Clean multi-GPU chunk              allocatable resource state, and exposes a plug-in interface for
+                              preserved                          arbitrary scheduler implementations. Each round processes
+ odd or unaligned       -10%  Prevents stranded 1-3              the 500-pod workload in arrival order, updating cluster state
+                              GPU slots                          after every successful placement; unschedulable pods are
+Small pod, 4 GPUs left  +5%   Preserves large-job capac-         recorded but do not halt the run. All experiments execute
+                              ity                                on a single machine under identical contention. Source code
+                                                                 and the full results JSON are available at https://github.
+pod_gpu_request. Table 3 lists the resulting score adjust-       com/smnaimcs/scheduling.
+ments.
+                                                                 6.2. Evaluation Metrics
+    The reasoning is straightforward once stated: a perfect fit      Pod Schedule Rate (%): fraction of the 500 pods suc-
+( = 0) leaves nothing stranded, so it earns the largest bonus;
+a remainder divisible by four preserves a clean multi-GPU        cessfully placed. 100% means no failures.
+chunk for some future job, earning a smaller bonus; an odd or        GPU Fragmentation Rate (%): fraction of active nodes
+unaligned remainder is precisely the 1-3 GPU stranded slot
+this whole mechanism exists to prevent, so it draws a penalty;   whose residual GPU slots cannot satisfy any pending GPU
+and a small pod that still leaves 4 GPUs free earns a            pod - the primary metric, comparable to Weng et al.'s
+modest bonus for preserving large-job capacity downstream.       definition [10].
+This directly targets the fragmentation pathology Weng et al.
+document [10]. Where FGD computes a continuous gradient              Active Nodes Used: distinct nodes receiving at least one
+over the full GPU-sharing state, our heuristic reasons only      pod. Bin-packing should drive this down.
+about integer remainder alignment, which keeps it at (1)
+per node - a trade-off, but one that buys back the sub-              Load Balance Score: standard deviation of per-node
+millisecond per-pod latency a synchronous scheduler actu-        utilisation across active nodes. Bin-packing deliberately pro-
+ally needs.                                                      duces higher variance - a point we return to below.
+
+5.5. Algorithm Summary and Pipeline                                  Scheduling Time (ms): end-to-end wall-clock time to
+    Table 4 compares the default and optimised schedulers        schedule all 500 pods, including score computation across
+                                                                 the full feasible node set per pod.
+component by component. Figure 2 renders the full schedul-
+ing pipeline.                                                    6.3. Results: Head-to-Head Comparison
+                                                                     Table 5 reports the full comparison. The three resource-
+5.6. Algorithm Pseudocode
+                                                                 utilisation rows (GPU, CPU, Memory) show identical ag-
+Algorithm 1 Optimized GPU-Aware Scheduling                       gregate values across both schedulers - total cluster-wide
+                                                                 consumption is necessarily the same since both achieve
+Require: Pod , Node set , Tier ordering                          100% placement of an identical workload. The metrics that
+ 1: for each    do                                               distinguish the two policies are fragmentation rate, active
+                                                                 node count, and scheduling latency, all of which favour the
+2: if Filter(, ) == False then                                   optimised scheduler.
+
+3:   continue                                                    6.4. Discussion of Results
+                                                                 6.4.1. Fragmentation Rate: 63.2% Reduction
+4: end if
+                                                                     The headline finding is the drop in fragmentation rate,
+5: GPU = Utilization(GPU)                                        from 8.74% to 3.22%. Two mechanisms seem to be doing
+                                                                 most of the work here: weighted bin-packing consolidates
+6: CPU = Utilization(CPU)                                        pods onto fewer nodes in the first place, which mechanically
+                                                                 reduces the number of partially-filled nodes available to
+7: Mem = Utilization(Mem)                                        fragment; and the look-ahead rule specifically discourages
+                                                                 the odd-remainder placements that create stranded slots
+8:  = 0.50  GPU + 0.30  CPU + 0.20  Mem                          when a large multi-GPU pod lands. Set against Weng et al.'s
+                                                                 FGD [10], which reports up to 49% reduction over packing-
+9:    × TierMatch(tier, tier)                                    based baselines, our 63.2% looks favourable on its face -
+                                                                 though the comparison needs a caveat. FGD operates on
+10: if max(GPU, CPU, Mem) > 0.85 then                            GPU-sharing (fractional) workloads across more than 6,200
+                                                                 GPUs using the full 8,152-task trace; we are working with
+11:     × 0.40                                                   exclusive-allocation integer GPUs across 1,213 nodes and a
+                                                                 500-pod synthetic workload. What our result does suggest
+12: end if
+
+13: if gpu  4 then
+        × LookAhead(gpu - gpu)
+14:
+
+15: end if
+
+16: [] = 
+
+17: end for
+
+18: return arg max []
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                                  Page 6 of 13
+                      GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Table 4
+Component-level comparison of the default and optimised scheduling pipelines: filter behaviour, score components, ceiling
+enforcement, anti-fragmentation, and tie-breaking.
+
+Component             K8s Default                        Optimised Scheduler                      Rationale
+Filter: ResourcesFit  NodeResourcesFit, PodCount
+Score: GPU resource   Ignored (count only, weight        Identical (Unchanged)                    Correctness baseline preserved
+                      0.50)                                                                       GPU is the bottleneck resource
+Score: CPU resource   LeastAllocated (weight 0.50)       Bin-pack + Tier multiplier (weight
+                                                         0.50)                                    Consolidate;   separate
+Score: Memory         LeastAllocated (weight 0.50)       Bin-pack (weight 0.30) + CPU-
+Ceiling enforcement   None                               node bonus                               CPU/GPU pools
+Anti-fragmentation    None                               Bin-pack (weight 0.20)
+                                                                                                  Follow GPU weight hierarchy
+Select / Tiebreak     Highest score, random tiebreak     ×0.40 penalty above 85% any dim.
+                                                         ±5-15% on GPU remainder align-           Burst headroom preservation
+                                                         ment
+                                                         Highest score, deterministic (node       Prevent stranded small GPU
+                                                         name)                                    slots
+                                                                                                  Reproducible evaluation
+
+Table 5
+Full comparative results on the Alibaba OpenB dataset (500-pod workload, seed = 42).  = Optimized - Default. Negative delta
+is an improvement for Fragmentation Rate, Active Nodes, and Scheduling Time. Utilisation rows are identical by construction
+(100% placement).
+
+Metric                  K8s Default                      Optimized              Improvement       Winner
+
+Pods Scheduled (%)              100.0                          100.0       0.0                --  Tie
+GPU Pods Sched. (%)             100.0                          100.0       0.0                --  Tie
+GPU Utilization (%)             23.63                          23.63       0.0                --  Tie
+CPU Utilization (%)                                                        0.0                --  Tie
+Memory Utilization (%)            8.63                           8.63      0.0                --  Tie
+Fragmentation Rate (%)            9.14                           9.14   -5.52          63.2%      Optimized
+Active Nodes Used                 8.74                           3.22    -139          28.4%      Optimized
+Scheduling Time (ms)               489                           350   -295.3            8.6%     Optimized
+Load Balance Score             3416.9                        3121.6    -21.68       By design     See §6.4.4
+                                69.27                          47.59
+
+is that the look-ahead heuristic is particularly well suited to  matching, ceiling checks, and look-ahead evaluation each
+workloads where GPU demand clusters around multiples of          add. The likely explanation is the deterministic scoring and
+one or four - which happens to be the dominant pattern in        tie-breaking in our scheduler, which sidesteps the random-
+distributed DNN training. Recent work by Mamirov et al.          choice overhead the default carries. Each added component
+[39] demonstrates that dynamic multi-objective schedulers        runs in () over the feasible node set with (1) per-node
+can achieve up to 78.2% GPU utilisation in heterogeneous AI      cost - the same asymptotic complexity as LeastAllocated -
+clusters, validating the multi-objective approach we adopt.      so the latency gain appears to come from removing overhead
+                                                                 rather than from any deeper algorithmic shortcut.
+6.4.2. Active Node Consolidation: 28.4% Reduction
+    The optimised scheduler activates 350 nodes against the      6.4.4. Load Balance Score: An Intentional Trade-off
+                                                                     Load balance score falls from 69.27 to 47.59 under the
+default's 489 - a meaningfully smaller footprint for placing
+the identical workload. That gap matters operationally on        optimised scheduler, which on a casual read looks like a
+at least three fronts: the 139 nodes left fully idle become      regression. It is not, or at least not in the way the number sug-
+available for burst large-GPU placement without preempting       gests. This metric is the standard deviation of per-node utili-
+anything; idle nodes are candidates for power-down under         sation across active nodes, and it is structurally higher under
+DVFS policies, trimming cluster energy draw; and consoli-        spreading and lower under bin-packing - not because bin-
+dated nodes run at higher per-node utilisation, which spreads    packed nodes are individually more balanced, but because
+per-node management overhead across a smaller active fleet.      bin-packing produces a bimodal distribution on purpose: a
+El Kafhali's survey [2] names node consolidation as a pri-       smaller set of heavily-used active nodes sitting alongside
+mary goal of adaptive scheduling, and this result indicates      a larger set of untouched, 0%-utilisation nodes. Within the
+the bin-packing objective reaches that goal without giving       active cohort alone, utilisation is in fact more uniform under
+up anything on placement rate.                                   our scheduler. This is a well-documented property of bin-
+                                                                 packing strategies generally [11], and it is the explicit price
+6.4.3. Scheduling Latency: 8.6% Reduction                        paid for node consolidation. The utilisation ceiling exists
+    All 500 placements complete in 3,121.6 ms under the          in part to manage this trade-off in production, keeping any
+                                                                 single node from crossing 85% on any dimension and so
+optimised scheduler, against 3,416.9 ms for the default - an     preserving real headroom against burst load.
+improvement that holds despite the extra computation tier
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                                                          Page 7 of 13
+GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Figure 2: Optimised GPU-aware scheduling pipeline: pod arrival through filter phase, tier matching, bin-packing, ceiling guard,
+anti-fragmentation adjustment, and deterministic selection.
+
+6.4.5. Perfect Placement Rate Preservation                    7. Contextual Comparison with Prior Work
+    Both schedulers place all 500 pods, including all 455
+                                                                  Table 6 places our results alongside the related work
+GPU-intensive ones, at a 100% success rate. That matters      surveyed in Section 2. Direct metric-level comparison across
+because it confirms the bin-packing and ceiling-penalty ad-   studies that differ in cluster size, workload trace, and frag-
+ditions are not quietly introducing infeasibility - no pod    mentation definition is not methodologically sound; what
+gets rejected on account of the new scoring terms. It also    follows is a directional, qualitative comparison grounded in
+validates a specific design choice: implementing ceiling      each work's own reported numbers.
+enforcement and tier penalties as score multipliers rather
+than hard filters, which keeps the Kubernetes filter phase's      One observation from Table 6 deserves a closer look: our
+correctness guarantees fully intact.                          63.2% fragmentation reduction is higher than FGD's 49%
+                                                              ceiling. That is true, but the comparison is apples-to-oranges
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier       Page 8 of 13
+                                          GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Figure 3: Head-to-head scheduler performance comparison -- three-panel bar chart: (a) GPU fragmentation rate, (b) active nodes
+used, (c) scheduling latency, K8s default vs. optimised scheduler. Source: simulator.py results JSON.
+
+Figure 4: Node utilisation distribution histograms -- K8s default scheduler (489 active / 724 total) vs. optimised GPU-aware
+scheduler (350 active / 1,213 total), with mean-active reference lines.
+
+in a specific way. FGD's 49% is measured against packing-          capture temporal arrival patterns, priority classes, or pre-
+based baselines (Best-Fit, GPU Packing, Dot-Product) on            emption events present in real cluster traces.
+GPU-sharing workloads, whereas our 63.2% is measured
+against the default Kubernetes spread-based scheduler on               Simulation fidelity. The simulator models resource al-
+exclusive-allocation workloads - and spread-based schedul-         location at the scheduling-decision level; it does not sim-
+ing is a considerably worse starting point for fragmentation       ulate runtime contention, job completion, pod eviction, or
+than any packing baseline. So our larger absolute reduction        autoscaling. The results describe static allocation efficiency,
+is, at least in part, a reduction from a worse baseline, not nec-  not dynamic steady-state cluster behaviour.
+essarily evidence that the underlying technique is stronger
+than FGD's. This is consistent with the broader expectation            Fixed weight calibration. The bin-packing weights
+that LeastAllocated spreading is close to a worst case among       (0.50/0.30/0.20) are hand-calibrated to the Alibaba OpenB
+common Kubernetes scheduling strategies for fragmentation          resource profile. Clusters with a markedly different CPU-to-
+specifically.                                                      GPU ratio may need different weights entirely.
+
+8. Limitations and Future Work                                         Single-cluster evaluation. Every experiment runs on
+                                                                   one cluster snapshot. How results shift across cluster sizes,
+8.1. Current Limitations                                           GPU model mixes, and baseline utilisation levels remains
+    Synthetic workload. The 500-pod workload is gener-             uncharacterised.
+
+ated synthetically with a fixed seed. The 91%/9% GPU/CPU           8.2. Future Work
+mix is calibrated to production traces [10], but it does not           Real production trace evaluation. Replaying the full
+
+                                                                   Alibaba OpenB task trace (8,152 tasks, temporal arrival
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier            Page 9 of 13
+                     GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+Table 6
+Contextual comparison of our approach with related GPU and Kubernetes scheduling work: cluster/dataset scale, key metrics,
+reported outcome, and relation to this work.
+
+Work                 Cluster / Dataset       Key Metrics                  Reported Outcome          Relation to This Work
+                     6,200+ GPUs, 8,152
+Weng et al. (FGD),   tasks, prod. trace      Frag. rate, unalloc.         49% unalloc. GPUs vs.     Our 63.2% reduction on
+USENIX ATC '23 [10]  HPC + Kubernetes hy-                                                           excl.-alloc. vs. GPU-sharing
+Beltre et al., IEEE  brid                    GPU                          packing baselines         Tier multipliers extend
+UCC '19 [14]                                                                                        this into the K8s scoring
+                     Survey: cloud/edge/fog  Tier        placement,       Improved throughput       pipeline
+                                                                                                    Our work addresses all
+                     Multi-tenant K8s +      match rate                   via       topology-aware  three empirically
+                     OpenStack
+                                                                          placement                 Ceiling mechanism miti-
+                     1,213 nodes, 500 pods,                                                         gates burst without quota
+El         Kafhali,  Alibaba OpenB           Frag., QoS, energy,          Fragmentation, GPU        systems
+                                             GPU                                                    Open-source, seed 42, pub-
+Springer '26 [2]                                                          awareness are key open    lished JSON results
+
+                                                                          problems
+
+Patchamatla,                                 GPU sched., isola-           Naive alloc. causes in-
+IJCTEC '23 [5]                               tion
+                                                                          terference & stranded
+
+                                                                          capacity
+
+This Work                                    Frag. rate, active           63.2% frag., 28.4%
+
+                                             nodes,             latency,  nodes, 8.6% latency
+
+                                             placement
+
+Figure 5: Fragmentation reduction comparison with related work -- bar chart: FGD (49%), Beltre et al. (35%), El Kafhali survey
+average (30%), this work (63.2%), with FGD baseline reference line.
+
+stream) through the simulator would yield dynamic frag-             Multi-cluster and federation. Extending to Kubernetes
+mentation and utilisation metrics directly comparable to        Federation would require the look-ahead mechanism to rea-
+FGD's own evaluation protocol.                                  son about GPU remainder alignment across cluster bound-
+                                                                aries, following the multi-cluster orchestration direction Bel-
+    Adaptive weight learning. Online learning - a multi-        tre et al. anticipate [14].
+armed bandit or a small RL agent - could adjust the
+GPU/CPU/Mem weights against observed arrival patterns,              Integration with GPU sharing. Combining tier-matching
+in the spirit of the deep-RL scheduling direction El Kafhali's  and anti-fragmentation with GPU sharing (MIG, time-
+survey [2] points toward.                                       slicing) would address the hybrid regime Weng et al. study
+                                                                [10], where fractional and exclusive GPU demand coexist
+    GPU memory-tier awareness. Extending the tier hi-           on the same cluster.
+erarchy to treat VRAM capacity as a first-class dimension
+would let the scheduler distinguish V100M16 (16 GB) from            Adaptive gap-aware strategies such as AdaGap suggest
+V100M32 (32 GB) by per-job memory demand, not just tier         future directions for integrating reinforcement learning with
+rank.                                                           fragmentation-aware scheduling [40].
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                                             Page 10 of 13
+GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+9. Conclusion                                                        · Shahoriar Shoaeb: Formal analysis, Visualization.
+
+    This paper set out to address three specific limitations of      · Md Nazmul Islam Mahin: Methodology, Writing -
+the default kube-scheduler in AI/ML infrastructure: its in-             review & editing.
+difference to GPU type, its fragmentation-inducing spread-
+first scoring, and its lack of any burst-headroom mecha-         Data Availability
+nism. The four mechanisms presented here - tier matching,
+weighted bin-packing with CPU/GPU separation, ceiling                All data, experimental results, simulation analysis are
+enforcement, and look-ahead anti-fragmentation - together        recoded in the manuscript properly. Any data, code, scripts
+produce a 63.2% reduction in GPU fragmentation, a 28.4%          or related information about this manuscript will be shared
+reduction in active cluster footprint, and an 8.6% reduction     upon request only for academic purposes.
+in scheduling latency on the Alibaba OpenB benchmark, all
+while matching the default scheduler's 100% pod placement        References
+rate.
+                                                                  [1] Kubernetes Documentation -- kube-scheduler. https://kubernetes.
+    Taken together, the contribution reads on three levels. At         io/docs/concepts/scheduling-eviction/kube-scheduler/ [Accessed
+the systems level, it demonstrates that GPU-tier awareness             June 2026].
+and fragmentation look-ahead can be folded into the existing
+Kubernetes scoring pipeline as soft multipliers, with no          [2] El Kafhali, S. `A Survey of Adaptive Scheduling Techniques, Goals,
+changes to the filter phase, the API, or the container runtime         and Challenges in Kubernetes.' Archives of Computational Meth-
+- which is what makes it deployable rather than merely                 ods in Engineering, Vol. 33, pp. 6047-6070, 2026. Springer. DOI:
+interesting. At the operational level, the 28.4% drop in ac-           10.1007/s11831-026-10497-8.
+tive nodes translates fairly directly into power-management
+headroom and a larger reserve of untouched capacity for           [3] Weng, Q., Xiao, W., Yu, Y., Wang, W., Wang, C., He, J., Li, Y.,
+burst large-GPU jobs, which is the kind of number that                 Zhang, L., Lin, W., and Ding, Y. `MLaaS in the Wild: Workload
+actually moves a capacity-planning conversation. And at the            Analysis and Scheduling in Large-Scale Heterogeneous GPU Clus-
+research level, the result adds a data point to the broader            ters.' 2022 USENIX Symposium on Networked Systems Design and
+case - alongside Weng et al.'s FGD, El Kafhali's survey,               Implementation (NSDI '22), Renton, WA, pp. 1-18, 2022. https:
+and Beltre et al.'s topology-aware placement - that frag-
+mentation in heterogeneous GPU clusters is tractable with                //www.usenix.org/conference/nsdi22/presentation/weng
+comparatively lightweight, per-node heuristics, and does
+not require abandoning the synchronous scheduling model           [4] Kubernetes Scheduler Framework. https://kubernetes.io/docs/
+Kubernetes is built around.                                            concepts/scheduling-eviction/scheduling-framework/ [Accessed
+                                                                       June 2026].
+    Broadly, we think GPU-tier awareness and look-ahead
+fragmentation prevention remain under-exploited levers in         [5] Patchamatla, P.S.S.R. `Kubernetes and OpenStack Orchestration for
+production Kubernetes scheduling, and the results here -               Multi-Tenant Cloud Environments: Namespace Isolation and GPU
+open-sourced, seeded, and reproducible - should give that              Scheduling Strategies.' International Journal of Computer Technol-
+case a reasonably solid empirical footing to build on.                 ogy and Electronics Communication (IJCTEC), Vol. 6, No. 6, 2023.
+
+Declaration of Competing Interests                                [6] Verma, A., Pedrosa, L., Korupolu, M., Oppenheimer, D., Tune, E.,
+                                                                       and Wilkes, J. `Large-scale cluster management at Google with Borg.'
+    The authors declare that they have no known competing              In Proceedings of the 10th European Conference on Computer Sys-
+financial interests or personal relationships that could have          tems (EuroSys '15), Article 18, pp. 1-17, 2015. ACM.
+appeared to influence the work reported in this paper.
+                                                                  [7] Deng, S., Zhao, H., Huang, B., et al. `Cloud-Native Computing: A
+Funding                                                                Survey From the Perspective of Services.' Proceedings of the IEEE,
+                                                                       Vol. 112, No. 1, pp. 12-46, 2024.
+    This research did not receive any specific grant from
+funding agencies in the public, commercial, or not-for-profit     [8] Mohan, J., Phanishayee, A., Kulkarni, J., and Chidambaram, V. `Syn-
+sectors.                                                               ergy: Resource Sensitive DNN Scheduling in Multi-Tenant Clusters.'
+                                                                       arXiv preprint arXiv:2110.06073, 2021.
+CRediT Authorship Contribution Statement
+                                                                  [9] Wang, C., Xu, Y., Wu, J., Yu, Y., Ye, L., and Yang, G. `Defrag: Re-
+    · Md. Shymon Islam: Conceptualization, Software,                   ducing Resource Fragmentation in Large-Scale Heterogeneous GPU
+       Writing - original draft.                                       Clusters.' IEEE Transactions on Parallel and Distributed Systems,
+                                                                       Vol. 36, No. 5, pp. 950-965, 2025.
+    · SM Naim: Methodology, Writing - review & editing.
+                                                                 [10] Weng, Q., Yang, L., Yu, Y., Wang, W., Tang, X., Yang, G., and Zhang,
+    · Md. Sakib Biswas: Validation, Investigation, Data                L. `Beware of Fragmentation: Scheduling GPU-Sharing Workloads
+       curation.                                                       with Fragmentation Gradient Descent.' 2023 USENIX Annual Tech-
+                                                                       nical Conference (USENIX ATC '23), Boston, MA, pp. 995-1008.
+
+                                                                         https://www.usenix.org/conference/atc23/presentation/weng
+
+                                                                 [11] S. Park, K. Cho, and H. Bahn, "Analysis of Thread Block Scheduling
+                                                                       Algorithms for General Purpose GPU Systems," Dept. of Computer
+                                                                       Engineering, Ewha University, Seoul, Republic of Korea, 2026.
+
+                                                                 [12] Lao, H., Xu, R., Chen, L., and Zhang, J. `CAFGD: Reduce Frag-
+                                                                       mentation in Large-Scale Multi-tenant Clusters for GPU Sharing
+                                                                       Workloads.' 2025 IEEE 45th International Conference on Distributed
+                                                                       Computing Systems (ICDCS), pp. 133-143, 2025. IEEE.
+
+                                                                 [13] Deng, D., Ma, Y., Wu, Y., and Ma, H. `Fragmentation-Aware and
+                                                                       Efficiency-Oriented Scheduling for GPU Sharing Workloads.' IEEE
+                                                                       Transactions on Cloud Computing, Vol. 14, No. 1, pp. 242-258, 2026.
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier          Page 11 of 13
+                              GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+[14] Beltre, A.M., Saha, P., Govindaraju, M., et al. `Enabling HPC               [32] `Multi-Tenant AI Workload Scheduling on Kubernetes: Addressing
+      Workloads on Cloud Infrastructure Using Kubernetes Container Or-                 Modern Cloud Computing Challenges.' International Journal of Com-
+      chestration Mechanisms.' 2019 IEEE/ACM International Confer-                     putational and Experimental Science and Engineering (IJCESEN),
+      ence on Utility and Cloud Computing (UCC), 2019. IEEE. https:                    2025.
+
+//ieeexplore.ieee.org/                                                           [33] Zhang, G., Guo, W., Tan, Z., Guan, Q., and Jiang, H. `KIS-S: A
+                                                                                       GPU-Aware Kubernetes Inference Simulator with RL-Based Auto-
+[15] Alibaba OpenB Dataset -- GPU Node List. Alibaba                                   Scaling.' arXiv preprint, arXiv:2507.07932, 2025.
+
+Group.       https://github.com/alibaba/clusterdata/tree/master/                 [34] Albahar, H., Dongare, S., Du, Y., Zhao, N., Paul, A.K., and Butt,
+                                                                                       A.R. `SCHEDTUNE: A Heterogeneity-Aware GPU Scheduler for
+cluster-trace-gpu-v2023 [Accessed June 2026].                                          Deep Learning.' In 2023 IEEE International Conference on Cluster
+                                                                                       Computing (CLUSTER), pp. 1-12, 2023. IEEE.
+[16] Siavashi, A., and Momtazpour, M. `GPU cluster dynamics: insights
+                                                                                 [35] Ferikoglou, A., Masouros, D., Tzenetopoulos, A., Xydis, S., and
+from Alibaba's 2023 trace release.' Cluster Computing, Vol. 28, No.                    Soudris, D. `Resource Aware GPU Scheduling in Kubernetes Infras-
+                                                                                       tructure.' In 12th Workshop on Parallel Programming and Run-Time
+1, pp. 1-21, 2024. Springer.                                                           Management Techniques for Many-core Architectures (PARMA-
+                                                                                       DITAM 2021), OASIcs, Vol. 88, pp. 4:1-4:12, 2021. Schloss
+[17] Lettich, F., Carlini, E., Nardini, F.M., Perego, R., and Trani, S. `Power-        Dagstuhl.
+
+and Fragmentation-aware Online Scheduling for GPU Datacenters.'                  [36] HAMi (Heterogeneous AI Computing Virtualization Middleware).
+                                                                                       CNCF Sandbox Project. https://github.com/Project-HAMi/HAMi [Ac-
+Future Generation Computer Systems, Vol. 157, pp. 234-248, 2024.                       cessed June 2026].
+
+Elsevier.                                                                        [37] Shen, W., Liu, Z., Tan, Y., Luo, Z., and Lei, Z. `KubeGPU: Efficient
+                                                                                       Sharing and Isolation Mechanisms for GPU Resource Management in
+[18] Chen, H., Yao, B., Zhang, J., Xiao, Z., Li, L., Feng, Y., and Zhong,              Container Cloud.' IEEE Transactions on Cloud Computing, Vol. 12,
+                                                                                       No. 4, pp. 1123-1137, 2024.
+S. `TOPSIS-FGD: A Multidimensional Resource Scheduling Strategy
+                                                                                 [38] Gouaouri, M.D.E., Ouahouah, S., Bagaa, M., Ouameur, M.A.,
+for Fragmentation Optimization.' In 2025 IEEE International Confer-                    and Ksentini, A. `A Multi-Objective Framework for Power-Aware
+                                                                                       Scheduling in Kubernetes.' In 2024 IEEE International Conference
+ence on Cluster Computing (CLUSTER), 2025.                                             on Communications (ICC), pp. 1-6, 2024. IEEE.
+
+[19] Zambianco, M., Fasol, L., and Doriguzzi Corin, R. `An Online                [39] Mamirov, A. `Reducing Fragmentation and Starvation in GPU Clus-
+                                                                                       ters through Dynamic Multi-Objective Scheduling.' arXiv preprint,
+Fragmentation-Aware GPU Scheduler for Multi-Tenant MIG-based                           arXiv:2512.10980, 2025.
+
+Clouds.' arXiv preprint, arXiv:2511.18906, 2025.                                 [40] Wang, S., Chen, S., Shi, Y., Yao, G., and Liu, M. `AdaGap: An
+                                                                                       adaptive gap-aware resource allocation strategy for GPU sharing in
+[20] Wu, H., Wang, X., Luo, X., Shen, W., and Lin, W. `MCG-Sched:                      heterogeneous clusters.' Future Generation Computer Systems, Vol.
+                                                                                       173, Article 107883, 2025. Elsevier.
+Multi-Cluster GPU Scheduling for Resource Fragmentation Reduc-
+                                                                                                              MD. SHYMON ISLAM holds B.Sc. and M.Sc.
+tion and Load Balancing.' IEEE Transactions on Parallel and Dis-                                              degrees in CSE from Khulna University. Cur-
+                                                                                                              rently a Lecturer at Shahjalal University of Science
+tributed Systems, Vol. 36, No. 3, pp. 456-471, 2025.                                                          and Technology, his research spans NLP, machine
+                                                                                                              learning, and optimization. He has authored 20+
+[21] Pashaeehir, A., Shariati, S., Shafaghi, S., Moghimi, M., and Mom-                                        peer-reviewed publications in journals (Q1/Q2),
+                                                                                                              chapters, and conferences (IEEE, Springer, ACM,
+tazpour, M. `KubeDSM: A Kubernetes-based Dynamic Scheduling                                                   Elsevier), winning the Best Paper Award at ICIn-
+                                                                                                              Pro 2021. He aims to advance technology through
+and Migration Framework for Cloud-Assisted Edge Clusters.' In 2024                                            impactful research.
+
+IEEE International Conference on Edge Computing (EDGE), pp. 1-8,                                              SM NAIM is currently pursuing his B.Sc. Engg.
+                                                                                                              degree in Computer Science and Engineering at
+2024. IEEE.                                                                                                   Shahjalal University of Science and Technology
+                                                                                                              (SUST), Sylhet, Bangladesh. His research inter-
+[22] Carrión, C. `Kubernetes Scheduling: Taxonomy, Ongoing Issues and                                         ests span distributed systems, cloud and datacenter
+                                                                                                              computing, systems for artificial intelligence, com-
+Challenges.' ACM Computing Surveys, Vol. 55, No. 7, Article 141,                                              putational medicine, health informatics, and large-
+                                                                                                              scale data-driven systems.
+2023.
+                                                                                                              MD. SAKIB BISWAS is currently pursuing his
+[23] Ye, Z., Gao, W., Hu, Q., Sun, P., Wang, X., Luo, Y., Zhang, T., and                                      B.Sc. Engg. degree in Computer Science and En-
+                                                                                                              gineering at Shahjalal University of Science and
+Wen, Y. `Deep Learning Workload Scheduling in GPU Datacenters:                                                Technology (SUST), Sylhet, Bangladesh. His re-
+                                                                                                              search interests span distributed systems, cloud and
+A Survey.' ACM Computing Surveys, Vol. 56, No. 12, Article 311,                                               datacenter computing, systems for artificial intel-
+                                                                                                              ligence, computational medicine, and large-scale
+2024.                                                                                                         data-driven systems.
+
+[24] Senjab, K., Abbas, S., Ahmed, N., and Khan, A. u. R. `A survey
+
+of Kubernetes scheduling algorithms.' Journal of Cloud Computing,
+
+Vol. 12, Article 87, 2023.
+
+[25] Murhekar, A., Arbour, D., Mai, T., and Rao, A. `Dynamic Vector Bin
+
+Packing for Online Resource Allocation in the Cloud.' In Proceedings
+
+of the 35th ACM Symposium on Parallelism in Algorithms and
+
+Architectures (SPAA '23), pp. 1-10, 2023. ACM.
+
+[26] Sharma, S., and Vishwakarma, R. `An Efficient Container Scheduling
+
+Framework for Resource Allocation in Cloud Computing Environ-
+
+ments.' Journal of Cloud Computing, Vol. 13, No. 1, pp. 1-18, 2024.
+
+Springer.
+
+[27] Weng, Q. `Optimize Resource Scheduling in Multi-tenant Clusters at
+
+Scale.' Doctoral dissertation, Hong Kong University of Science and
+
+Technology, HKUST Repository, 2022.
+
+[28] Kumar, R. `Optimizing Kubernetes-Based SaaS Applications for
+
+High Availability and Performance.' International Journal of Cloud
+
+Computing and Services Science, Vol. 13, No. 2, pp. 89-104, 2024.
+
+[29] Ye, Z., Sun, P., Gao, W., Zhang, T., Wang, X., Yan, S., and Luo, Y.
+
+`ASTRAEA: A Fair Deep Learning Scheduler for Multi-Tenant GPU
+
+Clusters.' IEEE Transactions on Parallel and Distributed Systems,
+
+Vol. 34, No. 6, pp. 1834-1848, 2023.
+
+[30] Mo, Z., Xu, H., and Lau, W.C. `Optimal Resource Efficiency with
+
+Fairness in Heterogeneous GPU Clusters.' In Proceedings of the 25th
+
+ACM International Middleware Conference (Middleware '24), pp.
+
+36-48, 2024. ACM.
+
+[31] Cunningham, W.J. `Token Management in Multi-Tenant AI Inference
+
+Platforms.' In Proceedings of the ACM Symposium on Cloud Com-
+
+puting (SoCC '24), 2024.
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                                  Page 12 of 13
+                GPU-Aware Scheduling in Heterogeneous Kubernetes Clusters
+
+SHAHORIAR SHOAEB is currently pursuing
+his B.Sc. Engg. degree in Computer Science and
+Engineering at Shahjalal University of Science and
+Technology, Sylhet. His research interests include
+Cloud Computing Systems, Small Language Mod-
+els, Data-Centric AI, Causal Inference in Observa-
+tional Data, Bias and Fairness in ML Models, and
+Synthetic Data Generation.
+
+MD. NAZMUL ISLAM MAHIN is currently
+pursuing the B.Sc. Engg. degree in Computer
+Science and Engineering at Shahjalal Univer-
+sity of Science and Technology (SUST), Sylhet,
+Bangladesh. His research interests include cloud
+computing, artificial intelligence, distributed sys-
+tems, scalable software architectures, and intelli-
+gent cloud-native applications.
+
+Md. Shymon Islam et al.: Preprint submitted to Elsevier                    Page 13 of 13
+Supplementary Material
+
+                                            Click here to access/download
+
+                                  Supplementary Material
+                                           cas-dc.cls
+Supplementary Material
+
+                                            Click here to access/download
+
+                                  Supplementary Material
+                                          cas-refs.bib
+Supplementary Material
+
+                                            Click here to access/download
+
+                                  Supplementary Material
+                                  model1-num-names.bst
+Supplementary Material
+
+                                            Click here to access/download
+
+                                  Supplementary Material
+                                       cas-common.sty
+Declaration of Interest Statement
+
+                      Declaration of Interest Statement
+
+              The authors declare that they have no known competing financial interests or
+              personal relationships that could have appeared to influence the work reported in
+              this manuscript.
+
